@@ -65,6 +65,9 @@ export default function ScannerScreen() {
     setScanned(true);
     setStatus('loading');
 
+    // Limpiar query params (?...) y hashes (#...) para evitar fallos de regex
+    const cleanData = data.split('?')[0].split('#')[0];
+
     try {
       const mpPatterns = [
         /mercadopago\.com.*?\/([a-zA-Z0-9_-]+)$/,
@@ -74,7 +77,7 @@ export default function ScannerScreen() {
 
       let orderId = null;
       for (const pattern of mpPatterns) {
-        const match = data.match(pattern);
+        const match = cleanData.match(pattern);
         if (match) {
           orderId = match[1];
           break;

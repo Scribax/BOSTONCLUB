@@ -76,6 +76,11 @@ export default function LoginScreen() {
         let birthDateIso = '';
         if (birthDateInput.length === 10) {
             const [dd, mm, yyyy] = birthDateInput.split('/');
+            if (!dd || !mm || !yyyy) {
+               Alert.alert('Error', 'Ingresa una fecha de nacimiento válida (Usa el formato DD/MM/AAAA).');
+               setLoading(false);
+               return;
+            }
             const year = parseInt(yyyy, 10);
             const month = parseInt(mm, 10);
             const day = parseInt(dd, 10);

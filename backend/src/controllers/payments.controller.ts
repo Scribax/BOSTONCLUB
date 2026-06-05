@@ -1,7 +1,9 @@
 import { Request, Response } from "express";
+import crypto from "crypto";
 import { MercadoPagoConfig, Payment, MerchantOrder } from "mercadopago";
 import { awardPointsToUser } from "../services/user.service";
 import { prisma } from "../utils/prisma";
+
 
 // Mercado Pago — cliente dinámico: lee el token de DB en cada request
 // Si no hay token en DB, cae al .env como fallback
@@ -101,7 +103,7 @@ export const handleWebhook = async (req: Request, res: Response): Promise<void> 
       const ts = xSignature.split(',').find(p => p.startsWith('ts='))?.split('=')[1];
       const v1 = xSignature.split(',').find(p => p.startsWith('v1='))?.split('=')[1];
       const signed = `id:${dataId};request-id:${xRequestId};ts:${ts};`;
-      const hmac = require('crypto').createHmac('sha256', secret).update(signed).digest('hex');
+      const hmac = crypto.createHmac('sha256', secret).update(signed).digest('hex');
       if (hmac !== v1) {
         console.warn('[WEBHOOK] Firma inválida — posible intento de fraude');
         res.sendStatus(401);
@@ -131,7 +133,7 @@ export const handleWebhook = async (req: Request, res: Response): Promise<void> 
       const payment = new Payment(client);
       const paymentData = await payment.get({ id: paymentId });
 
-      console.log(`[DEBUG_MP] Datos completos del Pago ${paymentId}:`, JSON.stringify(paymentData, null, 2));
+      console.log(`[MP_WEBHOOK] Pago aprobado: ID=${paymentId} Monto=$${paymentData.transaction_amount}`);
 
       if (paymentData.status === "approved" && typeof paymentData.transaction_amount === "number") {
         const amount = paymentData.transaction_amount;

@@ -6,7 +6,7 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import { useRef } from 'react';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
-import { View, ActivityIndicator, Text, TouchableOpacity, LogBox, Alert } from 'react-native';
+import { View, ActivityIndicator, Text, TouchableOpacity, LogBox, Alert, Image } from 'react-native';
 
 LogBox.ignoreLogs([
   '[Reanimated] Reading from `value` during component render',
@@ -19,7 +19,7 @@ import { getAuthToken, logout, onAuthStateChange } from '../lib/api';
 import "../global.css";
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
-import { Lock } from 'lucide-react-native';
+import { Lock, WrenchIcon } from 'lucide-react-native';
 import { useLastNotificationResponse, DEFAULT_ACTION_IDENTIFIER } from '../lib/notificationHelper';
 
 export {
@@ -34,7 +34,7 @@ SplashScreen.preventAutoHideAsync();
 
 import { useTheme } from '../contexts/ThemeContext';
 
-function ThemedRootContent({ loaded, authState, isLocked, setIsLocked, handleUnlock, handleLogout }: any) {
+function ThemedRootContent({ loaded, authState, isLocked, setIsLocked, handleUnlock, handleLogout, maintenanceMode }: any) {
   const { theme } = useTheme();
   const colorScheme = useColorScheme();
 
@@ -43,6 +43,19 @@ function ThemedRootContent({ loaded, authState, isLocked, setIsLocked, handleUnl
       <View style={{ flex: 1, backgroundColor: '#050505', alignItems: 'center', justifyContent: 'center' }}>
         <ActivityIndicator color={theme.secondary} />
         <Text style={{ color: `${theme.secondary}66`, marginTop: 20, fontSize: 10, fontWeight: 'bold', letterSpacing: 4 }}>BOSTON CLUB</Text>
+      </View>
+    );
+  }
+
+  if (maintenanceMode) {
+    return (
+      <View style={{ flex: 1, backgroundColor: '#050505', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}>
+        <View style={{ width: 80, height: 80, backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 24, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', marginBottom: 32 }}>
+          <WrenchIcon size={32} color="#FFD700" />
+        </View>
+        <Text style={{ color: 'white', fontSize: 22, fontWeight: '900', fontStyle: 'italic', textTransform: 'uppercase', letterSpacing: -1, textAlign: 'center', marginBottom: 8 }}>En Mantenimiento</Text>
+        <Text style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12, textAlign: 'center', marginBottom: 8 }}>Estamos realizando mejoras en la app.</Text>
+        <Text style={{ color: 'rgba(255,255,255,0.3)', fontSize: 10, textAlign: 'center' }}>Volvé en unos minutos. ¡Gracias por tu paciencia!</Text>
       </View>
     );
   }
@@ -85,6 +98,7 @@ export default function RootLayout() {
   const [loaded, error] = useFonts({ ...FontAwesome.font });
   const [authState, setAuthState] = useState({ isLoading: true, isLoggedIn: false });
   const [isLocked, setIsLocked] = useState(false);
+  const [maintenanceMode, setMaintenanceMode] = useState(false);
   const segments = useSegments();
   const segmentsRef = useRef(segments);
   segmentsRef.current = segments;
@@ -99,6 +113,15 @@ export default function RootLayout() {
 
     async function init() {
       try {
+        // Check maintenance mode flag (no auth required)
+        try {
+          const apiModule = require('../lib/api');
+          const baseURL: string = apiModule.default?.defaults?.baseURL || 'https://mybostonclub.com/api';
+          const flagsRes = await fetch(`${baseURL}/flags/public`);
+          const flags = await flagsRes.json();
+          if (flags?.maintenance_mode === true) setMaintenanceMode(true);
+        } catch {}
+
         const token = await getAuthToken();
         const loggedIn = !!token;
 
@@ -213,7 +236,8 @@ export default function RootLayout() {
         isLocked={isLocked} 
         setIsLocked={setIsLocked} 
         handleUnlock={handleUnlock} 
-        handleLogout={handleLogout} 
+        handleLogout={handleLogout}
+        maintenanceMode={maintenanceMode}
       />
     </ThemeProvider>
   );

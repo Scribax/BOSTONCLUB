@@ -2,3 +2,9 @@ node_modules
 dist
 .env
 *.log
+prisma/dev.db
+prisma/*.db
+prisma/*.db-journal
+scratch/
+*.js
+!setup-admin.js

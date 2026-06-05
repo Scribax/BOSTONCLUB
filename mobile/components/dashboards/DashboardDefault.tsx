@@ -99,24 +99,32 @@ export default function DashboardDefault({
 
   // Auto-scroll effects
   useEffect(() => {
-    if (banners.length > 1) {
+    if (isScreenFocused && banners.length > 1) {
       const interval = setInterval(() => {
         const nextIdx = (currentBannerIdx + 1) % banners.length;
-        bannerListRef.current?.scrollToIndex({ index: nextIdx, animated: true });
+        try {
+          bannerListRef.current?.scrollToIndex({ index: nextIdx, animated: true });
+        } catch (e) {
+          // Ignorar silenciosamente si el layout aún no cargó
+        }
       }, 6000);
       return () => clearInterval(interval);
     }
-  }, [banners, currentBannerIdx]);
+  }, [banners, currentBannerIdx, isScreenFocused]);
 
   useEffect(() => {
-    if (promoBanners.length > 1) {
+    if (isScreenFocused && promoBanners.length > 1) {
       const interval = setInterval(() => {
         const nextIdx = (currentPromoIdx + 1) % promoBanners.length;
-        promoListRef.current?.scrollToIndex({ index: nextIdx, animated: true });
+        try {
+          promoListRef.current?.scrollToIndex({ index: nextIdx, animated: true });
+        } catch (e) {
+          // Ignorar silenciosamente
+        }
       }, 6000);
       return () => clearInterval(interval);
     }
-  }, [promoBanners, currentPromoIdx]);
+  }, [promoBanners, currentPromoIdx, isScreenFocused]);
 
   const animatedPts = useAnimatedCounter(user?.points ?? 0);
 
