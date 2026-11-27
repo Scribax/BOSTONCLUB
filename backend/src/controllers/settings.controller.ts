@@ -1,12 +1,46 @@
 import { Request, Response } from "express";
 import multer from "multer";
 import path from "path";
+import os from "os";
 import fs from "fs";
 import { uploadToR2 } from "../services/storage.service";
 import { prisma } from "../utils/prisma";
 
-// Multer Configuration for Memory Storage
-const storage = multer.memoryStorage();
+// Explicit public projection — never expose mpAccessToken / mpPublicKey in public settings
+const PUBLIC_SETTINGS_SELECT = {
+  id: true,
+  vipThreshold: true,
+  checkinPoints: true,
+  isEventDay: true,
+  eventCheckinPoints: true,
+  goldThreshold: true,
+  platinumThreshold: true,
+  diamondThreshold: true,
+  superVipThreshold: true,
+  vipMessageTemplate: true,
+  referralRewardReferrer: true,
+  referralRewardReferee: true,
+  birthdayPoints: true,
+  rewardListText: true,
+  bronceBenefits: true,
+  goldBenefits: true,
+  platinumBenefits: true,
+  diamondBenefits: true,
+  superVipBenefits: true,
+  loginVideoUrl: true,
+  pointsPerPeso: true,
+  updatedAt: true,
+} as const;
+
+// Multer disk storage to avoid holding 100MB videos in Node RAM
+const storage = multer.diskStorage({
+  destination: (_req, _file, cb) => cb(null, os.tmpdir()),
+  filename: (_req, file, cb) => {
+    const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
+    const safeExt = path.extname(file.originalname).toLowerCase().replace(/[^a-z0-9.]/g, "");
+    cb(null, `video-${uniqueSuffix}${safeExt}`);
+  },
+});
 
 export const upload = multer({
   storage,
@@ -23,7 +57,8 @@ export const upload = multer({
 export const getSettings = async (req: Request, res: Response): Promise<void> => {
   try {
     let settings = await prisma.clubSettings.findUnique({
-      where: { id: "singleton" }
+      where: { id: "singleton" },
+      select: PUBLIC_SETTINGS_SELECT,
     });
 
     if (!settings) {
@@ -45,7 +80,8 @@ export const getSettings = async (req: Request, res: Response): Promise<void> =>
           loginVideoUrl: null,
           referralRewardReferrer: 500,
           referralRewardReferee: 200
-        }
+        },
+        select: PUBLIC_SETTINGS_SELECT,
       });
     }
 
@@ -92,27 +128,35 @@ export const updateSettings = async (req: Request, res: Response): Promise<void>
     }
 
     // Build update object dynamically (only include fields that are not undefined)
+    const toFiniteInt = (val: unknown, field: string): number => {
+      const n = Number(val);
+      if (!Number.isFinite(n) || n < 0) {
+        throw new Error(`El campo ${field} debe ser un número válido no negativo.`);
+      }
+      return Math.round(n);
+    };
+
     const data: any = {};
-    if (vipThreshold !== undefined) data.vipThreshold = Number(vipThreshold);
+    if (vipThreshold !== undefined) data.vipThreshold = toFiniteInt(vipThreshold, "vipThreshold");
     if (vipMessageTemplate !== undefined) data.vipMessageTemplate = vipMessageTemplate;
     if (rewardListText !== undefined) data.rewardListText = rewardListText;
-    if (goldThreshold !== undefined) data.goldThreshold = Number(goldThreshold);
-    if (platinumThreshold !== undefined) data.platinumThreshold = Number(platinumThreshold);
-    if (diamondThreshold !== undefined) data.diamondThreshold = Number(diamondThreshold);
-    if (superVipThreshold !== undefined) data.superVipThreshold = Number(superVipThreshold);
+    if (goldThreshold !== undefined) data.goldThreshold = toFiniteInt(goldThreshold, "goldThreshold");
+    if (platinumThreshold !== undefined) data.platinumThreshold = toFiniteInt(platinumThreshold, "platinumThreshold");
+    if (diamondThreshold !== undefined) data.diamondThreshold = toFiniteInt(diamondThreshold, "diamondThreshold");
+    if (superVipThreshold !== undefined) data.superVipThreshold = toFiniteInt(superVipThreshold, "superVipThreshold");
     if (bronceBenefits !== undefined) data.bronceBenefits = bronceBenefits;
     if (goldBenefits !== undefined) data.goldBenefits = goldBenefits;
     if (platinumBenefits !== undefined) data.platinumBenefits = platinumBenefits;
     if (diamondBenefits !== undefined) data.diamondBenefits = diamondBenefits;
     if (superVipBenefits !== undefined) data.superVipBenefits = superVipBenefits;
-    if (checkinPoints !== undefined) data.checkinPoints = Number(checkinPoints);
+    if (checkinPoints !== undefined) data.checkinPoints = toFiniteInt(checkinPoints, "checkinPoints");
     if (isEventDay !== undefined) data.isEventDay = Boolean(isEventDay);
-    if (eventCheckinPoints !== undefined) data.eventCheckinPoints = Number(eventCheckinPoints);
+    if (eventCheckinPoints !== undefined) data.eventCheckinPoints = toFiniteInt(eventCheckinPoints, "eventCheckinPoints");
     if (loginVideoUrl !== undefined) data.loginVideoUrl = loginVideoUrl;
-    if (referralRewardReferrer !== undefined) data.referralRewardReferrer = Number(referralRewardReferrer);
-    if (referralRewardReferee !== undefined) data.referralRewardReferee = Number(referralRewardReferee);
+    if (referralRewardReferrer !== undefined) data.referralRewardReferrer = toFiniteInt(referralRewardReferrer, "referralRewardReferrer");
+    if (referralRewardReferee !== undefined) data.referralRewardReferee = toFiniteInt(referralRewardReferee, "referralRewardReferee");
     if (parsedRate !== undefined) data.pointsPerPeso = parsedRate;
-    if (birthdayPoints !== undefined) data.birthdayPoints = Number(birthdayPoints);
+    if (birthdayPoints !== undefined) data.birthdayPoints = toFiniteInt(birthdayPoints, "birthdayPoints");
 
     const settings = await prisma.clubSettings.upsert({
       where: { id: "singleton" },
@@ -123,11 +167,16 @@ export const updateSettings = async (req: Request, res: Response): Promise<void>
         // Ensure required fields have defaults if creating for the first time
         vipThreshold: data.vipThreshold ?? 1000,
         pointsPerPeso: data.pointsPerPeso ?? 1.0
-      }
+      },
+      select: PUBLIC_SETTINGS_SELECT,
     });
 
     res.json(settings);
-  } catch (error) {
+  } catch (error: any) {
+    if (error?.message?.startsWith("El campo ")) {
+      res.status(400).json({ message: error.message });
+      return;
+    }
     console.error(error);
     res.status(500).json({ message: "Server Error" });
   }
@@ -180,21 +229,24 @@ export const getMpCredentialsStatus = async (req: Request, res: Response): Promi
 };
 
 export const uploadVideo = async (req: Request, res: Response): Promise<void> => {
+  const tempPath = req.file?.path;
   try {
-    if (!req.file) {
+    if (!req.file || !tempPath) {
       res.status(400).json({ message: "No video file provided" });
       return;
     }
 
     const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
-    const filename = "login-bg-" + uniqueSuffix + path.extname(req.file.originalname);
+    const safeExt = path.extname(req.file.originalname).toLowerCase().replace(/[^a-z0-9.]/g, "");
+    const filename = "login-bg-" + uniqueSuffix + safeExt;
 
-    // Upload buffer to R2
+    // Stream file from temp disk to R2
     const videoUrl = await uploadToR2(
-      req.file.buffer,
+      fs.createReadStream(tempPath),
       filename,
       req.file.mimetype,
-      "videos"
+      "videos",
+      req.file.size
     );
     
     // Auto-update settings with the new video URL
@@ -214,5 +266,9 @@ export const uploadVideo = async (req: Request, res: Response): Promise<void> =>
   } catch (error) {
     console.error("Error uploading video:", error);
     res.status(500).json({ message: "Upload failed" });
+  } finally {
+    if (tempPath) {
+      fs.promises.unlink(tempPath).catch(() => {});
+    }
   }
 };

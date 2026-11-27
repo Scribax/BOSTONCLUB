@@ -1,15 +1,9 @@
 import { Expo, ExpoPushMessage } from 'expo-server-sdk';
 import { Queue } from 'bullmq';
-import Redis from 'ioredis';
 import { prisma } from '../utils/prisma';
+import { createBullMqConnection } from '../utils/redis';
 
-const redisOptions = {
-  host: process.env.REDIS_HOST || 'localhost',
-  port: parseInt(process.env.REDIS_PORT || '6379', 10),
-  maxRetriesPerRequest: null,
-};
-
-const connection = new Redis(redisOptions);
+const connection = createBullMqConnection();
 
 export const pushQueue = new Queue('push-notifications', { connection });
 
@@ -29,7 +23,7 @@ export const sendPushNotifications = async (messages: ExpoPushMessage[]) => {
 export const sendEventPublishedNotification = async (title: string, description: string, type: string) => {
   try {
     const users = await prisma.user.findMany({
-      where: { expoPushToken: { not: null } },
+      where: { expoPushToken: { not: null }, isBlocked: false, isEmailVerified: true },
       select: { expoPushToken: true }
     });
 
@@ -124,7 +118,7 @@ export const sendBirthdayPush = async (expoPushToken: string, firstName: string,
 export const sendEventReminderNotification = async (eventId: string, title: string) => {
   try {
     const users = await prisma.user.findMany({
-      where: { expoPushToken: { not: null } },
+      where: { expoPushToken: { not: null }, isBlocked: false, isEmailVerified: true },
       select: { expoPushToken: true }
     });
 

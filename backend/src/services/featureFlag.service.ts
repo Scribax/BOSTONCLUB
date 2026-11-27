@@ -1,11 +1,5 @@
-import Redis from 'ioredis';
+import { redis } from '../utils/redis';
 import { prisma } from '../utils/prisma';
-
-const redisOptions = {
-  host: process.env.REDIS_HOST || 'localhost',
-  port: parseInt(process.env.REDIS_PORT || '6379', 10),
-};
-const redis = new Redis(redisOptions);
 
 export const isFeatureEnabled = async (flagName: string): Promise<boolean> => {
   try {

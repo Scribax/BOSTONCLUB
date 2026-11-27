@@ -1,4 +1,5 @@
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import type { Readable } from "stream";
 
 const accountId = process.env.R2_ACCOUNT_ID;
 const accessKeyId = process.env.R2_ACCESS_KEY_ID;
@@ -16,10 +17,11 @@ const s3Client = new S3Client({
 });
 
 export const uploadToR2 = async (
-  buffer: Buffer,
+  body: Buffer | Readable,
   filename: string,
   mimetype: string,
-  folder: string = ""
+  folder: string = "",
+  contentLength?: number
 ): Promise<string> => {
   if (!bucketName || !accountId) {
     throw new Error("R2 credentials are not fully configured in environment variables.");
@@ -30,8 +32,9 @@ export const uploadToR2 = async (
   const command = new PutObjectCommand({
     Bucket: bucketName,
     Key: fileKey,
-    Body: buffer,
+    Body: body,
     ContentType: mimetype,
+    ...(contentLength !== undefined ? { ContentLength: contentLength } : {}),
   });
 
   await s3Client.send(command);

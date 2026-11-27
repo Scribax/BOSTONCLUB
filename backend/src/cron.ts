@@ -2,7 +2,8 @@ import cron from 'node-cron';
 import { sendEventReminderNotification, sendBirthdayPush, sendLevelUpPush } from './services/push.service';
 import { sendBirthdayEmail } from './services/email.service';
 import { prisma } from './utils/prisma';
-import { calculateMembershipLevel } from './services/user.service';
+import { calculateMembershipLevel, LEVEL_ORDER, normalizeLevel } from './services/user.service';
+import { getArgentinaDateParts, getArgentinaYearBounds } from './utils/date';
 
 export const initCronJobs = () => {
   // Se ejecuta cada hora ('0 * * * *') para revisar eventos que ocurran en las próximas 24 horas.
@@ -46,9 +47,8 @@ export const initCronJobs = () => {
       const settings = await prisma.clubSettings.findUnique({ where: { id: 'singleton' } });
       const birthdayPoints = settings?.birthdayPoints ?? 500;
 
-      const now = new Date();
-      const todayMonth = now.getUTCMonth() + 1;
-      const todayDay = now.getUTCDate();
+      const { month: todayMonth, day: todayDay } = getArgentinaDateParts();
+      const { start: yearStart, end: yearEnd } = getArgentinaYearBounds();
 
       const usersWithBirthday = await prisma.user.findMany({
         where: {
@@ -56,7 +56,7 @@ export const initCronJobs = () => {
           isEmailVerified: true,
           isBlocked: false,
         },
-        select: { id: true, firstName: true, email: true, birthDate: true, expoPushToken: true }
+        select: { id: true, firstName: true, email: true, birthDate: true, expoPushToken: true, membershipLevel: true }
       });
 
       const birthdayUsers = usersWithBirthday.filter(u => {
@@ -68,7 +68,17 @@ export const initCronJobs = () => {
       console.log(`[CRON Birthday] ${birthdayUsers.length} cumpleaños hoy.`);
 
       for (const user of birthdayUsers) {
-        await prisma.$transaction(async (tx) => {
+        const result = await prisma.$transaction(async (tx) => {
+          // Idempotency: ensure birthday bonus is granted at most once per calendar year
+          const alreadyGranted = await tx.pointHistory.findFirst({
+            where: {
+              userId: user.id,
+              source: 'BIRTHDAY',
+              createdAt: { gte: yearStart, lt: yearEnd }
+            }
+          });
+          if (alreadyGranted) return { granted: false, leveledUp: false, newLevel: user.membershipLevel };
+
           const updatedUser = await tx.user.update({
             where: { id: user.id },
             data: { points: { increment: birthdayPoints } }
@@ -81,17 +91,24 @@ export const initCronJobs = () => {
               description: `🎂 Regalo de cumpleaños — +${birthdayPoints} puntos`
             }
           });
+          let leveledUp = false;
+          let newLevel = normalizeLevel(updatedUser.membershipLevel);
           if (settings) {
-            const newLevel = calculateMembershipLevel(updatedUser.points, settings);
+            const oldLevel = normalizeLevel(user.membershipLevel);
+            newLevel = calculateMembershipLevel(updatedUser.points, settings);
             if (updatedUser.membershipLevel !== newLevel) {
+              leveledUp = LEVEL_ORDER.indexOf(newLevel) > LEVEL_ORDER.indexOf(oldLevel);
               await tx.user.update({ where: { id: user.id }, data: { membershipLevel: newLevel } });
-              if (user.expoPushToken) {
-                sendLevelUpPush(user.expoPushToken, user.firstName, newLevel).catch(console.error);
-              }
             }
           }
+          return { granted: true, leveledUp, newLevel };
         });
 
+        if (!result.granted) continue;
+
+        if (result.leveledUp && user.expoPushToken) {
+          sendLevelUpPush(user.expoPushToken, user.firstName, result.newLevel).catch(console.error);
+        }
         await sendBirthdayEmail(user.email, user.firstName, birthdayPoints);
         if (user.expoPushToken) {
           await sendBirthdayPush(user.expoPushToken, user.firstName, birthdayPoints);

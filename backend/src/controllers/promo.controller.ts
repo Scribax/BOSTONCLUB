@@ -7,19 +7,33 @@ import { prisma } from "../utils/prisma";
 export const generatePromoToken = async (req: Request, res: Response): Promise<void> => {
   try {
     const { points, type, expiresMinutes } = req.body;
+    const parsedPoints = Number(points);
+    if (!Number.isInteger(parsedPoints) || parsedPoints <= 0) {
+      res.status(400).json({ message: "Los puntos deben ser un entero positivo." });
+      return;
+    }
+    if (type !== "SINGLE_USE" && type !== "DAILY_CHECKIN") {
+      res.status(400).json({ message: "Tipo de promo inválido." });
+      return;
+    }
     
     const token = uuidv4();
     let expiresAt = null;
     
     if (expiresMinutes) {
+      const mins = Number(expiresMinutes);
+      if (!Number.isFinite(mins) || mins <= 0) {
+        res.status(400).json({ message: "expiresMinutes inválido." });
+        return;
+      }
       expiresAt = new Date();
-      expiresAt.setMinutes(expiresAt.getMinutes() + expiresMinutes);
+      expiresAt.setMinutes(expiresAt.getMinutes() + mins);
     }
 
     const promo = await prisma.promoToken.create({
       data: {
         token,
-        points: Number(points),
+        points: parsedPoints,
         type, // "SINGLE_USE" or "DAILY_CHECKIN"
         expiresAt
       }
@@ -36,7 +50,13 @@ export const generatePromoToken = async (req: Request, res: Response): Promise<v
 export const claimPromoToken = async (req: any, res: Response): Promise<void> => {
   try {
     const userId = req.user.id;
-    const { token } = req.body;
+    const rawToken = req.body?.token;
+    const token = typeof rawToken === "string" ? rawToken.trim() : "";
+
+    if (!token) {
+      res.status(400).json({ message: "Código requerido" });
+      return;
+    }
 
     const promo = await prisma.promoToken.findUnique({
       where: { token }
@@ -59,38 +79,31 @@ export const claimPromoToken = async (req: any, res: Response): Promise<void> =>
       return;
     }
 
-    // Validation: Daily Check-in (24h cooldown)
-    if (promo.type === "DAILY_CHECKIN") {
-      const lastCheckin = await prisma.pointHistory.findFirst({
-        where: {
-          userId,
-          source: "DAILY_CHECKIN",
-          createdAt: {
-            gte: new Date(Date.now() - 24 * 60 * 60 * 1000)
-          }
-        }
-      });
-
-      if (lastCheckin) {
-        res.status(400).json({ message: "Ya reclamaste tus puntos de mesa hoy. ¡Vuelve mañana!" });
-        return;
-      }
-    }
-
     // Grant points with ATOMIC transaction
-    await prisma.$transaction(async (tx) => {
-      // RE-VERIFY inside transaction to prevent race conditions
+    const awarded = await prisma.$transaction(async (tx) => {
       if (promo.type === "SINGLE_USE") {
-        const freshPromo = await tx.promoToken.findUnique({ where: { id: promo.id } });
-        if (!freshPromo || freshPromo.isUsed) {
-          throw new Error("Este código ya fue reclamado por otra persona.");
-        }
-        
-        // Mark as used IMMEDIATELY
-        await tx.promoToken.update({
-          where: { id: promo.id },
+        // Atomic conditional update prevents concurrent double-claim
+        const claimed = await tx.promoToken.updateMany({
+          where: { id: promo.id, isUsed: false },
           data: { isUsed: true }
         });
+        if (claimed.count === 0) {
+          throw new Error("Este código ya fue reclamado por otra persona.");
+        }
+      } else if (promo.type === "DAILY_CHECKIN") {
+        // Check 24h cooldown inside transaction to prevent concurrent race condition
+        const lastCheckin = await tx.pointHistory.findFirst({
+          where: {
+            userId,
+            source: "DAILY_CHECKIN",
+            createdAt: {
+              gte: new Date(Date.now() - 24 * 60 * 60 * 1000)
+            }
+          }
+        });
+        if (lastCheckin) {
+          throw new Error("Ya reclamaste tus puntos de mesa hoy. ¡Vuelve mañana!");
+        }
       }
 
       // Award points using the centralized service (handles streak, level upgrade, history)
@@ -99,10 +112,18 @@ export const claimPromoToken = async (req: any, res: Response): Promise<void> =>
         ? "Check-in diario en mesa"
         : `Regalo de puntos: ${promo.points}`;
 
-      await awardPointsToUser(tx, userId, promo.points, source, desc);
+      const result = await awardPointsToUser(tx, userId, promo.points, source, desc);
+
+      if (promo.type === "DAILY_CHECKIN") {
+        await tx.visit.create({
+          data: { userId, pointsEarned: result.finalPoints }
+        });
+      }
+
+      return result;
     });
 
-    res.json({ message: `¡Felicidades! Ganaste ${promo.points} puntos`, pointsGained: promo.points });
+    res.json({ message: `¡Felicidades! Ganaste ${awarded.finalPoints} puntos`, pointsGained: awarded.finalPoints });
 
   } catch (error: any) {
     console.error(error);

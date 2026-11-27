@@ -1,17 +1,19 @@
 import { Request, Response } from "express";
 import crypto from "crypto";
-import Redis from "ioredis";
 import { prisma } from "../utils/prisma";
+import { redis } from "../utils/redis";
 import { awardPointsToUser } from "../services/user.service";
 import { sendPointsCreditedPush } from "../services/push.service";
 
 const TOKEN_TTL_SECONDS = 60;
 const REDIS_PREFIX = "member_qr:";
-
-const redis = new Redis({
-  host: process.env.REDIS_HOST || "redis",
-  port: Number(process.env.REDIS_PORT) || 6379,
-});
+const CONSUME_TOKEN_LUA = `
+  local val = redis.call('GET', KEYS[1])
+  if val then
+    redis.call('DEL', KEYS[1])
+  end
+  return val
+`;
 
 export const generateMemberToken = async (req: Request, res: Response) => {
   try {
@@ -27,7 +29,10 @@ export const generateMemberToken = async (req: Request, res: Response) => {
 
 export const verifyMemberToken = async (req: Request, res: Response) => {
   try {
-    const { token } = req.params;
+    const rawToken = req.params.token;
+    const token = typeof rawToken === "string" ? rawToken.trim().toUpperCase() : "";
+    if (!token) return res.status(400).json({ message: "Token inválido" });
+
     const userId = await redis.get(`${REDIS_PREFIX}${token}`);
 
     if (!userId) {
@@ -56,19 +61,24 @@ export const verifyMemberToken = async (req: Request, res: Response) => {
 
 export const creditPointsByToken = async (req: Request, res: Response) => {
   try {
-    const { token, points } = req.body;
-    if (!token || !points) return res.status(400).json({ message: "Token y puntos requeridos" });
-    
-    const userId = await redis.get(`${REDIS_PREFIX}${token}`);
+    const rawToken = req.body?.token;
+    const rawPoints = req.body?.points;
+    const token = typeof rawToken === "string" ? rawToken.trim().toUpperCase() : "";
+    const parsedPoints = Number(rawPoints);
+
+    if (!token || !Number.isInteger(parsedPoints) || parsedPoints <= 0 || parsedPoints > 1000000) {
+      return res.status(400).json({ message: "Token válido y cantidad de puntos entera positiva requerida." });
+    }
+
+    // Atomically read and delete token to prevent concurrent double-credit
+    const userId = (await redis.eval(CONSUME_TOKEN_LUA, 1, `${REDIS_PREFIX}${token}`)) as string | null;
     if (!userId) {
       return res.status(404).json({ message: "Token inválido o expirado" });
     }
 
     const result = await prisma.$transaction(async (tx) => {
-      return awardPointsToUser(tx, userId, Number(points), "CARNET_DIGITAL", "Escaneo de Carnet Digital en Caja");
+      return awardPointsToUser(tx, userId, parsedPoints, "CARNET_DIGITAL", "Escaneo de Carnet Digital en Caja");
     });
-
-    await redis.del(`${REDIS_PREFIX}${token}`);
 
     // Push no bloqueante al usuario
     if (result.updatedUser.expoPushToken) {

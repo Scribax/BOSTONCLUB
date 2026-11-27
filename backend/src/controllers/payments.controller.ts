@@ -19,7 +19,8 @@ async function getMpClient(): Promise<MercadoPagoConfig> {
 
 export const trackPosOrder = async (req: any, res: Response): Promise<void> => {
   try {
-    const { orderId } = req.body;
+    const rawOrderId = req.body?.orderId;
+    const orderId = typeof rawOrderId === "string" ? rawOrderId.trim() : "";
     const userId = req.user.id;
 
     if (!orderId) {
@@ -27,18 +28,28 @@ export const trackPosOrder = async (req: any, res: Response): Promise<void> => {
       return;
     }
 
+    const existing = await prisma.posTransaction.findUnique({ where: { orderId } });
+    if (existing?.processed) {
+      res.status(400).json({ message: "Este pago ya fue procesado anteriormente." });
+      return;
+    }
+
     console.log(`[POS] Vinculando Order ${orderId} al usuario ${userId}`);
 
-    // Vinculamos al usuario con esta orden de MP
-    await prisma.posTransaction.upsert({
-      where: { orderId },
-      update: { userId },
-      create: { 
-        orderId, 
-        userId,
-        status: "PENDING"
-      }
-    });
+    if (existing) {
+      await prisma.posTransaction.update({
+        where: { orderId },
+        data: { userId, createdAt: new Date() }
+      });
+    } else {
+      await prisma.posTransaction.create({
+        data: {
+          orderId,
+          userId,
+          status: "PENDING"
+        }
+      });
+    }
 
     res.json({ success: true, message: "Order tracked successfully" });
   } catch (error) {
@@ -93,18 +104,30 @@ export const checkPosStatus = async (req: any, res: Response): Promise<void> => 
 
 export const handleWebhook = async (req: Request, res: Response): Promise<void> => {
   try {
-    // Verify MP webhook signature (x-signature header)
-    const xSignature = req.headers['x-signature'] as string;
-    const xRequestId = req.headers['x-request-id'] as string;
+    // Verify MP webhook signature (x-signature header) whenever MP_WEBHOOK_SECRET is configured
+    const xSignature = req.headers['x-signature'] as string | undefined;
+    const xRequestId = req.headers['x-request-id'] as string | undefined;
     const secret = process.env.MP_WEBHOOK_SECRET;
 
-    if (secret && xSignature) {
-      const dataId = req.query['data.id'] || req.body?.data?.id;
-      const ts = xSignature.split(',').find(p => p.startsWith('ts='))?.split('=')[1];
-      const v1 = xSignature.split(',').find(p => p.startsWith('v1='))?.split('=')[1];
-      const signed = `id:${dataId};request-id:${xRequestId};ts:${ts};`;
-      const hmac = crypto.createHmac('sha256', secret).update(signed).digest('hex');
-      if (hmac !== v1) {
+    if (secret && secret !== "COMPLETAR_CON_SECRETO_DE_MERCADOPAGO" && secret !== "secret_de_firma_opcional") {
+      if (!xSignature || !xRequestId) {
+        console.warn('[WEBHOOK] Faltan headers de firma requeridos');
+        res.sendStatus(401);
+        return;
+      }
+      const signedDataId = req.query['data.id'] || req.body?.data?.id || req.query.id || req.body?.id;
+      const parts = xSignature.split(',').map((p) => p.trim());
+      const ts = parts.find(p => p.startsWith('ts='))?.slice(3);
+      const v1 = parts.find(p => p.startsWith('v1='))?.slice(3);
+      if (!signedDataId || !ts || !v1) {
+        console.warn('[WEBHOOK] Formato de x-signature inválido');
+        res.sendStatus(401);
+        return;
+      }
+      const signed = `id:${signedDataId};request-id:${xRequestId};ts:${ts};`;
+      const expectedBuf = crypto.createHmac('sha256', secret).update(signed).digest();
+      const receivedBuf = Buffer.from(v1, 'hex');
+      if (receivedBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(expectedBuf, receivedBuf)) {
         console.warn('[WEBHOOK] Firma inválida — posible intento de fraude');
         res.sendStatus(401);
         return;
@@ -213,50 +236,55 @@ export const handleWebhook = async (req: Request, res: Response): Promise<void> 
 // Función auxiliar para acreditar puntos (Retorna true si tuvo éxito)
 async function processPointsAwarding(idToSearch: string, amount: number, externalId: string): Promise<boolean> {
   try {
-    const trans = await prisma.posTransaction.findUnique({
-      where: { orderId: idToSearch }
-    });
+    if (!Number.isFinite(amount) || amount <= 0) return false;
 
-    if (trans && !trans.processed) {
-      // Read conversion rate from settings (default 1.0 = 1 peso = 1 point)
-      let rate = 1.0;
-      try {
-        const settings = await prisma.clubSettings.findUnique({ where: { id: "singleton" } });
-        rate = settings?.pointsPerPeso ?? 1.0;
-      } catch (e) {
-        console.error("[CRITICAL] Could not read pointsPerPeso, using 1.0 fallback", e);
-      }
-      
-      const pointsToAward = Math.ceil(amount * rate); // Always round UP as requested
+    // Read conversion rate from settings (default 1.0 = 1 peso = 1 point)
+    let rate = 1.0;
+    try {
+      const settings = await prisma.clubSettings.findUnique({ where: { id: "singleton" } });
+      rate = settings?.pointsPerPeso ?? 1.0;
+    } catch (e) {
+      console.error("[CRITICAL] Could not read pointsPerPeso, using 1.0 fallback", e);
+    }
 
-      if (pointsToAward <= 0) return false;
+    const pointsToAward = Math.ceil(amount * rate); // Always round UP as requested
+    if (pointsToAward <= 0) return false;
 
-      await prisma.$transaction(async (tx) => {
-        // Award points with streak tracking via centralized service
-        await awardPointsToUser(
-          tx,
-          trans.userId,
-          pointsToAward,
-          "COMPRA_POSNET",
-          `Puntos por pago en POSNET $${amount.toLocaleString('es-AR')} × ${rate} pts/peso = ${pointsToAward} pts (${idToSearch})`
-        );
-
-        // Mark transaction as processed
-        await tx.posTransaction.update({
-          where: { id: trans.id },
-          data: { 
-            status: "SUCCESS", 
-            amount, 
-            processed: true,
-            externalPaymentId: externalId
-          }
-        });
+    const awarded = await prisma.$transaction(async (tx) => {
+      // Claim atomically inside transaction so concurrent webhooks cannot double-credit
+      const claimed = await tx.posTransaction.updateMany({
+        where: { orderId: idToSearch, processed: false },
+        data: {
+          status: "SUCCESS",
+          amount,
+          processed: true,
+          externalPaymentId: externalId
+        }
       });
 
-      console.log(`[POINTS] ✅ $${amount} × ${rate} pts/peso = ${pointsToAward} puntos acreditados.`);
+      if (claimed.count === 0) return false;
+
+      const trans = await tx.posTransaction.findUnique({
+        where: { orderId: idToSearch },
+        select: { userId: true }
+      });
+      if (!trans) return false;
+
+      await awardPointsToUser(
+        tx,
+        trans.userId,
+        pointsToAward,
+        "COMPRA_POSNET",
+        `Puntos por pago en POSNET $${amount.toLocaleString('es-AR')} × ${rate} pts/peso = ${pointsToAward} pts (${idToSearch})`
+      );
+
       return true;
+    });
+
+    if (awarded) {
+      console.log(`[POINTS] ✅ $${amount} × ${rate} pts/peso = ${pointsToAward} puntos acreditados.`);
     }
-    return false;
+    return awarded;
   } catch (err) {
     console.error("[PROCESS POINTS ERROR]", err);
     return false;

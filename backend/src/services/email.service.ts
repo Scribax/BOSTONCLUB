@@ -12,7 +12,9 @@ const transporter = nodemailer.createTransport({
 
 export const sendVerificationEmail = async (to: string, code: string) => {
   try {
-    console.log(`\n[SECURITY] Código de Verificación para ${to}: ${code}\n`);
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(`[SECURITY] Código de Verificación generado para ${to}`);
+    }
     await transporter.sendMail({
       from: `"Boston Club" <${process.env.SMTP_USER}>`,
       to,
@@ -132,7 +134,9 @@ export const sendBirthdayEmail = async (to: string, firstName: string, points: n
 
 export const sendPasswordResetEmail = async (to: string, code: string) => {
   try {
-    console.log(`\n[SECURITY] Código de Recuperación para ${to}: ${code}\n`);
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(`[SECURITY] Código de Recuperación generado para ${to}`);
+    }
     await transporter.sendMail({
       from: `"Boston Club Security" <${process.env.SMTP_USER}>`,
       to,
@@ -172,7 +176,7 @@ export const sendPasswordResetEmail = async (to: string, code: string) => {
 
                 <!-- Warning Text -->
                 <p style="color: #666666; font-size: 12px; line-height: 1.5; margin: 0; text-align: center;">
-                  Este código expirará en 24 horas por tu seguridad.<br>Si no solicitaste este cambio, por favor ignora este correo.
+                  Este código expirará en 1 hora por tu seguridad.<br>Si no solicitaste este cambio, por favor ignora este correo.
                 </p>
               </td>
             </tr>

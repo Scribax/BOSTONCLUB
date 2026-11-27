@@ -2,6 +2,15 @@ import { Request, Response } from "express";
 import { Expo, ExpoPushMessage } from 'expo-server-sdk';
 import { sendPushNotifications } from '../services/push.service';
 import { prisma } from '../utils/prisma';
+import { ARGENTINA_TIMEZONE, getArgentinaChartKey, getArgentinaDaysAgoStart } from '../utils/date';
+
+function sanitizeCsvCell(value: string | null | undefined): string {
+  let str = (value ?? "").toString();
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+  return `"${str.replace(/"/g, '""')}"`;
+}
 
 export const getAdminStats = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -46,10 +55,8 @@ export const getAdminStats = async (req: Request, res: Response): Promise<void> 
     });
     const totalPointsBalance = pointsAggregation._sum.points || 0;
 
-    // 5. Chart Data (Last 7 Days: Points Given vs Redeemed)
-    const sevenDaysAgo = new Date();
-    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
-    sevenDaysAgo.setHours(0, 0, 0, 0);
+    // 5. Chart Data (Last 7 Days in Argentina timezone: Points Given vs Redeemed)
+    const sevenDaysAgo = getArgentinaDaysAgoStart(6);
 
     const historySevenDays = await prisma.pointHistory.findMany({
       where: { createdAt: { gte: sevenDaysAgo } },
@@ -57,16 +64,14 @@ export const getAdminStats = async (req: Request, res: Response): Promise<void> 
     });
 
     const chartMap = new Map();
-    // Initialize map with last 7 days
     for (let i = 6; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      const key = d.toLocaleDateString('es-AR', { weekday: 'short', day: '2-digit' });
+      const d = getArgentinaDaysAgoStart(i);
+      const key = getArgentinaChartKey(d);
       chartMap.set(key, { name: key, entregados: 0, canjeados: 0 });
     }
 
     historySevenDays.forEach(h => {
-      const key = h.createdAt.toLocaleDateString('es-AR', { weekday: 'short', day: '2-digit' });
+      const key = getArgentinaChartKey(h.createdAt);
       if (chartMap.has(key)) {
         const item = chartMap.get(key);
         if (h.pointsGained > 0) {
@@ -129,11 +134,11 @@ export const exportAudits = async (req: Request, res: Response): Promise<void> =
     const header = "FECHA;HORA;TIPO DE OPERACIÓN;DESCRIPCIÓN;SOCIO;EMAIL;PUNTOS INVOLUCRADOS\n";
     const rows = history.map(h => {
       const date = new Date(h.createdAt);
-      const fecha = date.toLocaleDateString('es-AR');
-      const hora = date.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
-      const socio = `"${h.user.firstName} ${h.user.lastName}"`;
-      const email = `"${h.user.email}"`;
-      const descripcion = `"${h.description}"`;
+      const fecha = date.toLocaleDateString('es-AR', { timeZone: ARGENTINA_TIMEZONE });
+      const hora = date.toLocaleTimeString('es-AR', { timeZone: ARGENTINA_TIMEZONE, hour: '2-digit', minute: '2-digit' });
+      const socio = sanitizeCsvCell(`${h.user.firstName} ${h.user.lastName}`);
+      const email = sanitizeCsvCell(h.user.email);
+      const descripcion = sanitizeCsvCell(h.description || "");
       const tipo = h.pointsGained < 0 ? "CANJE" : (h.pointsGained > 0 ? "ACREDITACIÓN" : "VALIDACIÓN BENEFICIO");
       const puntos = h.pointsGained;
 
@@ -165,13 +170,15 @@ export const sendCustomPush = async (req: Request, res: Response): Promise<void>
       users = await prisma.user.findMany({
         where: { 
           expoPushToken: { not: null },
+          isBlocked: false,
+          isEmailVerified: true,
           membershipLevel: { in: ["ORO", "PLATINO", "DIAMANTE", "SÚPER VIP"] }
         },
         select: { expoPushToken: true }
       });
     } else {
       users = await prisma.user.findMany({
-        where: { expoPushToken: { not: null } },
+        where: { expoPushToken: { not: null }, isBlocked: false, isEmailVerified: true },
         select: { expoPushToken: true }
       });
     }

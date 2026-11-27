@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { sendVerificationEmail, sendPasswordResetEmail } from "../services/email.service";
-import { calculateMembershipLevel, awardPointsToUser } from "../services/user.service";
+import { calculateMembershipLevel, awardPointsToUser, deleteUserAccount, normalizeLevel } from "../services/user.service";
 import { prisma } from "../utils/prisma";
 
 // Define a custom Request type that includes the user from JWT
@@ -29,55 +29,75 @@ const generateReferralCode = () => {
 export const register = async (req: Request, res: Response): Promise<void> => {
   try {
     const { dni, firstName, lastName, password, whatsapp, birthDate, referralCode: incomingReferralCode } = req.body;
-    const email = (req.body.email || "").toLowerCase().trim();
+    const email = typeof req.body.email === "string" ? req.body.email.toLowerCase().trim() : "";
 
-    if (!whatsapp || whatsapp.trim() === "") {
-        res.status(400).json({ message: "El WhatsApp es obligatorio para el registro." });
-        return;
+    if (!firstName || typeof firstName !== "string" || !lastName || typeof lastName !== "string") {
+      res.status(400).json({ message: "Nombre y apellido son obligatorios." });
+      return;
+    }
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      res.status(400).json({ message: "Ingresa un email válido." });
+      return;
+    }
+
+    if (typeof password !== "string" || password.length < 6) {
+      res.status(400).json({ message: "La contraseña debe tener al menos 6 caracteres." });
+      return;
+    }
+
+    const sanitizedWhatsapp = typeof whatsapp === "string" ? whatsapp.replace(/\D/g, "") : "";
+    if (!sanitizedWhatsapp) {
+      res.status(400).json({ message: "El WhatsApp es obligatorio para el registro." });
+      return;
     }
 
     if (!birthDate) {
-        res.status(400).json({ message: "La fecha de nacimiento es obligatoria." });
-        return;
+      res.status(400).json({ message: "La fecha de nacimiento es obligatoria." });
+      return;
+    }
+
+    const parsedBirthDate = new Date(birthDate);
+    if (isNaN(parsedBirthDate.getTime())) {
+      res.status(400).json({ message: "Fecha de nacimiento inválida." });
+      return;
     }
 
     // Sanitize DNI (ensure only numbers)
-    const sanitizedDni = dni.toString().replace(/\D/g, '');
+    const sanitizedDni = dni !== undefined && dni !== null ? dni.toString().replace(/\D/g, '') : '';
 
     if (!sanitizedDni || sanitizedDni.length > 8) {
       res.status(400).json({ message: "DNI inválido. Debe contener solo números (máximo 8)." });
       return;
     }
 
-    const existingUser = await prisma.user.findFirst({
-      where: { OR: [{ dni: sanitizedDni }, { email }, { whatsapp }] }
+    const matchingUsers = await prisma.user.findMany({
+      where: { OR: [{ dni: sanitizedDni }, { email }, { whatsapp: sanitizedWhatsapp }] }
     });
-    
-    // Logic for handling existing accounts
-    if (existingUser) {
-       // If the account is already verified, we block it as usual
-       if (existingUser.isEmailVerified) {
-          if (existingUser.whatsapp === whatsapp) {
-            res.status(400).json({ message: "Este número de WhatsApp ya está registrado y verificado." });
-          } else if (existingUser.dni === sanitizedDni) {
-            res.status(400).json({ message: "Este DNI ya está registrado y verificado." });
-          } else {
-            res.status(400).json({ message: "Este email ya está registrado y verificado." });
-          }
-          return;
-       }
-       
-       // If NOT verified, we allow "overwriting" the data to fix typos (DNI or WhatsApp match)
-       // But we must check if the NEW email (if different) is already taken by a VERIFIED user
-       if (existingUser.email !== email) {
-          const emailTakenByOther = await prisma.user.findFirst({
-            where: { email, isEmailVerified: true }
-          });
-          if (emailTakenByOther) {
-            res.status(400).json({ message: "El nuevo email ya está en uso por otra cuenta verificada." });
-            return;
-          }
-       }
+
+    const verifiedMatch = matchingUsers.find((u) => u.isEmailVerified);
+    if (verifiedMatch) {
+      if (verifiedMatch.whatsapp === sanitizedWhatsapp) {
+        res.status(400).json({ message: "Este número de WhatsApp ya está registrado y verificado." });
+      } else if (verifiedMatch.dni === sanitizedDni) {
+        res.status(400).json({ message: "Este DNI ya está registrado y verificado." });
+      } else {
+        res.status(400).json({ message: "Este email ya está registrado y verificado." });
+      }
+      return;
+    }
+
+    // Only allow re-using an unverified record when it belongs to the exact same email AND dni (no cross-user takeover via phone/DNI)
+    let existingUser: (typeof matchingUsers)[number] | null = null;
+    if (matchingUsers.length > 0) {
+      const sameAccount = matchingUsers.length === 1 && matchingUsers[0].email === email && matchingUsers[0].dni === sanitizedDni;
+      if (!sameAccount) {
+        res.status(400).json({
+          message: "Ya existe una cuenta pendiente con alguno de estos datos. Iniciá sesión con tu email para verificarla."
+        });
+        return;
+      }
+      existingUser = matchingUsers[0];
     }
     
     const salt = await bcrypt.genSalt(10);
@@ -87,8 +107,8 @@ export const register = async (req: Request, res: Response): Promise<void> => {
     const verificationCode = generateSixDigitCode();
     const verificationCodeExpires = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
 
-    // Generate unique referral code for this new user
-    let referralCode: string | null = null;
+    // Generate unique referral code for this new user (reuse existing if updating own unverified record)
+    let referralCode: string | null = existingUser?.referralCode || null;
     let attempts = 0;
     while (!referralCode && attempts < 10) {
       const candidate = generateReferralCode();
@@ -99,7 +119,7 @@ export const register = async (req: Request, res: Response): Promise<void> => {
 
     // Handle incoming referral code (flexible: with or without dash)
     let referredById: string | undefined = undefined;
-    if (incomingReferralCode) {
+    if (typeof incomingReferralCode === "string" && incomingReferralCode.trim()) {
       let normalized = incomingReferralCode.trim().toUpperCase().replace(/-/g, '');
       if (normalized.startsWith('BST') && normalized.length === 7) {
         normalized = `BST-${normalized.substring(3)}`;
@@ -118,12 +138,12 @@ export const register = async (req: Request, res: Response): Promise<void> => {
 
     const userData = {
       dni: sanitizedDni,
-      firstName,
-      lastName,
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
       email,
       passwordHash,
-      whatsapp,
-      birthDate: birthDate ? new Date(birthDate) : null,
+      whatsapp: sanitizedWhatsapp,
+      birthDate: parsedBirthDate,
       verificationCode,
       verificationCodeExpires,
       isEmailVerified: false,
@@ -182,7 +202,17 @@ export const verifyEmail = async (req: AuthRequest, res: Response): Promise<void
       return;
     }
 
-    if (user.verificationCode !== code || (user.verificationCodeExpires && user.verificationCodeExpires < new Date())) {
+    if (typeof code !== "string" || !/^\d{6}$/.test(code.trim())) {
+      res.status(400).json({ message: "Código inválido o expirado" });
+      return;
+    }
+
+    if (
+      !user.verificationCode ||
+      !user.verificationCodeExpires ||
+      user.verificationCode !== code.trim() ||
+      user.verificationCodeExpires < new Date()
+    ) {
       res.status(400).json({ message: "Código inválido o expirado" });
       return;
     }
@@ -279,7 +309,11 @@ export const resendVerificationCode = async (req: AuthRequest, res: Response): P
 export const login = async (req: Request, res: Response): Promise<void> => {
    try {
     const { password } = req.body;
-    const email = req.body.email?.toLowerCase().trim();
+    const email = typeof req.body.email === "string" ? req.body.email.toLowerCase().trim() : "";
+    if (!email || typeof password !== "string" || !password) {
+      res.status(400).json({ message: "Email y contraseña requeridos" });
+      return;
+    }
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user) {
       res.status(400).json({ message: "Credenciales inválidas" });
@@ -288,6 +322,11 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     const isMatch = await bcrypt.compare(password, user.passwordHash);
     if (!isMatch) {
       res.status(400).json({ message: "Credenciales inválidas" });
+      return;
+    }
+
+    if (user.isBlocked) {
+      res.status(403).json({ message: "ACCOUNT_BLOCKED" });
       return;
     }
 
@@ -318,7 +357,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
         role: user.role, 
         firstName: user.firstName, 
         points: user.points, 
-        membershipLevel: user.membershipLevel, 
+        membershipLevel: normalizeLevel(user.membershipLevel), 
         isEmailVerified: user.isEmailVerified,
         referralCode: user.referralCode,
         referralRewardReferrer: settings?.referralRewardReferrer || 500,
@@ -333,7 +372,11 @@ export const login = async (req: Request, res: Response): Promise<void> => {
 
 export const forgotPassword = async (req: Request, res: Response): Promise<void> => {
   try {
-    const email = req.body.email?.toLowerCase().trim();
+    const email = typeof req.body.email === "string" ? req.body.email.toLowerCase().trim() : "";
+    if (!email) {
+      res.status(400).json({ message: "Email requerido" });
+      return;
+    }
     const user = await prisma.user.findUnique({ where: { email } });
 
     if (!user) {
@@ -360,10 +403,27 @@ export const forgotPassword = async (req: Request, res: Response): Promise<void>
 export const resetPassword = async (req: Request, res: Response): Promise<void> => {
   try {
     const { code, newPassword } = req.body;
-    const email = req.body.email?.toLowerCase().trim();
+    const email = typeof req.body.email === "string" ? req.body.email.toLowerCase().trim() : "";
+
+    if (!email || typeof code !== "string" || !/^\d{6}$/.test(code.trim())) {
+      res.status(400).json({ message: "Código inválido o expirado" });
+      return;
+    }
+
+    if (typeof newPassword !== "string" || newPassword.length < 6) {
+      res.status(400).json({ message: "La contraseña debe tener al menos 6 caracteres" });
+      return;
+    }
+
     const user = await prisma.user.findUnique({ where: { email } });
 
-    if (!user || user.resetCode !== code || (user.resetCodeExpires && user.resetCodeExpires < new Date())) {
+    if (
+      !user ||
+      !user.resetCode ||
+      !user.resetCodeExpires ||
+      user.resetCode !== code.trim() ||
+      user.resetCodeExpires < new Date()
+    ) {
       res.status(400).json({ message: "Código inválido o expirado" });
       return;
     }
@@ -468,6 +528,7 @@ export const getMe = async (req: AuthRequest, res: Response): Promise<void> => {
 
     res.json({
       ...user,
+      membershipLevel: normalizeLevel(user.membershipLevel),
       referralRewardReferrer: settings?.referralRewardReferrer || 500,
       referralRewardReferee: settings?.referralRewardReferee || 200
     });
@@ -483,8 +544,9 @@ export const updateMe = async (req: AuthRequest, res: Response): Promise<void> =
       return;
     }
     const { whatsapp, email: newEmail } = req.body;
+    const sanitizedWhatsapp = typeof whatsapp === "string" ? whatsapp.trim() : undefined;
     
-    if (whatsapp && !/^\d+$/.test(whatsapp)) {
+    if (whatsapp !== undefined && (!sanitizedWhatsapp || !/^\d+$/.test(sanitizedWhatsapp))) {
        res.status(400).json({ message: "El WhatsApp debe contener solo números." });
        return;
     }
@@ -498,20 +560,24 @@ export const updateMe = async (req: AuthRequest, res: Response): Promise<void> =
     const updateData: any = {};
 
     // Security: If WhatsApp changes, check for uniqueness
-    if (whatsapp && whatsapp.trim() !== current.whatsapp) {
+    if (sanitizedWhatsapp && sanitizedWhatsapp !== current.whatsapp) {
       const existingWh = await prisma.user.findFirst({ 
-        where: { whatsapp: whatsapp.trim(), id: { not: current.id } } 
+        where: { whatsapp: sanitizedWhatsapp, id: { not: current.id } } 
       });
       if (existingWh) {
         res.status(400).json({ message: "Este número de WhatsApp ya está registrado por otro usuario." });
         return;
       }
-      updateData.whatsapp = whatsapp.trim();
+      updateData.whatsapp = sanitizedWhatsapp;
     }
 
     // Security: If email changes, force re-verification
-    if (newEmail && newEmail.toLowerCase().trim() !== current.email.toLowerCase().trim()) {
+    if (typeof newEmail === "string" && newEmail.toLowerCase().trim() !== current.email.toLowerCase().trim()) {
       const emailLower = newEmail.toLowerCase().trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailLower)) {
+        res.status(400).json({ message: "Ingresa un correo electrónico válido." });
+        return;
+      }
       
       // Check if email already exists
       const existing = await prisma.user.findFirst({ where: { email: emailLower, id: { not: current.id } } });
@@ -583,8 +649,9 @@ export const deleteMe = async (req: AuthRequest, res: Response): Promise<void> =
       res.status(401).json({ message: "No autorizado" });
       return;
     }
-    await prisma.user.delete({ where: { id: req.user.id } });
-    console.log(`[DeleteMe] User ${req.user.id} deleted their own account`);
+    const userId = req.user.id;
+    await prisma.$transaction((tx) => deleteUserAccount(tx, userId));
+    console.log(`[DeleteMe] User ${userId} deleted their own account`);
     res.json({ message: "Cuenta eliminada correctamente." });
   } catch (error) {
     console.error("[DeleteMe Error]", error);
@@ -594,12 +661,24 @@ export const deleteMe = async (req: AuthRequest, res: Response): Promise<void> =
 
 export const updatePushToken = async (req: any, res: Response): Promise<void> => {
   try {
-    const { token } = req.body;
-    await prisma.user.update({
-      where: { id: req.user.id },
-      data: { expoPushToken: token }
+    const rawToken = req.body?.token;
+    const token = typeof rawToken === "string" && rawToken.trim().length > 0 ? rawToken.trim() : null;
+
+    await prisma.$transaction(async (tx) => {
+      if (token) {
+        // Ensure a physical device token belongs only to the currently signed-in account
+        await tx.user.updateMany({
+          where: { expoPushToken: token, id: { not: req.user.id } },
+          data: { expoPushToken: null }
+        });
+      }
+      await tx.user.update({
+        where: { id: req.user.id },
+        data: { expoPushToken: token }
+      });
     });
-    res.json({ message: "Push token updated" });
+
+    res.json({ message: token ? "Push token updated" : "Push token cleared" });
   } catch (error) {
     res.status(500).json({ message: "Server Error" });
   }

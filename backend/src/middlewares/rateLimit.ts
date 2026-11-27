@@ -1,14 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import Redis from "ioredis";
-
-const redis = new Redis({
-  host: process.env.REDIS_HOST || "redis",
-  port: Number(process.env.REDIS_PORT) || 6379,
-});
-
-redis.on("error", (err) => {
-  console.error("[RateLimit] Redis error:", err.message);
-});
+import { redis } from "../utils/redis";
 
 interface RateLimitOptions {
   windowSeconds: number;
@@ -23,7 +14,7 @@ interface RateLimitOptions {
  */
 export function createRateLimit(opts: RateLimitOptions) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    const ip = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.socket.remoteAddress || "unknown";
+    const ip = req.ip || req.socket.remoteAddress || "unknown";
     const key = `rl:${opts.keyPrefix}:${ip}`;
 
     try {
@@ -87,4 +78,28 @@ export const resendVerificationRateLimit = createRateLimit({
   maxRequests: 3,
   windowSeconds: 10 * 60,
   message: "Demasiados reenvíos de código. Esperá 10 minutos.",
+});
+
+/** Verify email: 10 intentos por 15 minutos */
+export const verifyEmailRateLimit = createRateLimit({
+  keyPrefix: "verify_email",
+  maxRequests: 10,
+  windowSeconds: 15 * 60,
+  message: "Demasiados intentos de verificación. Esperá 15 minutos.",
+});
+
+/** Reset password: 5 intentos por 30 minutos */
+export const resetPasswordRateLimit = createRateLimit({
+  keyPrefix: "reset_pw",
+  maxRequests: 5,
+  windowSeconds: 30 * 60,
+  message: "Demasiados intentos de restablecimiento. Esperá 30 minutos.",
+});
+
+/** Promo claim: 15 intentos por 15 minutos */
+export const promoClaimRateLimit = createRateLimit({
+  keyPrefix: "promo_claim",
+  maxRequests: 15,
+  windowSeconds: 15 * 60,
+  message: "Demasiados intentos de canje de código. Esperá un momento.",
 });

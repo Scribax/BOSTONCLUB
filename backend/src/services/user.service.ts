@@ -7,23 +7,15 @@ import { isFeatureEnabled } from './featureFlag.service';
 import { sendLevelUpPush } from './push.service';
 
 // ─── Constants ─────────────────────────────────────────────────────────────
-const STREAK_WINDOW_DAYS = 2; // Max gap between visits to keep streak
-const STREAK_INCREMENT_MIN_DAYS = 1;
+export const LEVEL_ORDER = ["BRONCE", "ORO", "PLATINO", "DIAMANTE", "SÚPER VIP"];
 
 // Sources that are eligible for streak tracking (User scanning the code at the venue)
 const STREAK_ELIGIBLE_SOURCES = ['DAILY_CHECKIN'];
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
-/**
- * Returns YYYY-MM-DD for a date in Argentina timezone.
- */
-function getArgentinaDateString(date: Date): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Argentina/Buenos_Aires',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit'
-  }).format(date);
+export function normalizeLevel(level?: string | null): string {
+  if (!level || level === "BRONZE") return "BRONCE";
+  return level;
 }
 
 export function calcStreakMultiplier(streak: number): number {
@@ -44,6 +36,20 @@ export const calculateMembershipLevel = (points: number, settings: any): string 
 };
 
 /**
+ * Deletes a user and all dependent records inside a Prisma transaction.
+ */
+export async function deleteUserAccount(tx: any, userId: string): Promise<void> {
+  await tx.user.updateMany({ where: { referredById: userId }, data: { referredById: null } });
+  await tx.redemption.updateMany({ where: { scannedById: userId }, data: { scannedById: null } });
+  await tx.pointHistory.deleteMany({ where: { userId } });
+  await tx.redemption.deleteMany({ where: { userId } });
+  await tx.notification.deleteMany({ where: { userId } });
+  await tx.visit.deleteMany({ where: { userId } });
+  await tx.posTransaction.deleteMany({ where: { userId } });
+  await tx.user.delete({ where: { id: userId } });
+}
+
+/**
  * Awards points to a user inside a Prisma transaction (tx).
  * Handles: streak calculation, multiplier, point history, and level upgrade.
  *
@@ -61,6 +67,10 @@ export async function awardPointsToUser(
   source: string,
   description: string
 ): Promise<any> {
+  if (!Number.isFinite(basePoints)) {
+    throw new Error("Invalid basePoints value");
+  }
+
   // 1. Fetch current user
   const user = await tx.user.findUnique({
     where: { id: userId },
@@ -141,12 +151,13 @@ export async function awardPointsToUser(
 
   // 6. Check for level upgrade
   const settings = await tx.clubSettings.findUnique({ where: { id: "singleton" } });
-  let levelChanged = false;
-  let newLevelValue = updatedUser.membershipLevel;
+  const oldLevel = normalizeLevel(user.membershipLevel);
+  let leveledUp = false;
+  let newLevelValue = normalizeLevel(updatedUser.membershipLevel);
   if (settings) {
     newLevelValue = calculateMembershipLevel(updatedUser.points, settings);
     if (updatedUser.membershipLevel !== newLevelValue) {
-      levelChanged = true;
+      leveledUp = LEVEL_ORDER.indexOf(newLevelValue) > LEVEL_ORDER.indexOf(oldLevel);
       updatedUser = await tx.user.update({
         where: { id: userId },
         data: { membershipLevel: newLevelValue }
@@ -154,8 +165,8 @@ export async function awardPointsToUser(
     }
   }
 
-  // 7. Fire level-up push OUTSIDE transaction (non-blocking)
-  if (levelChanged && user.expoPushToken) {
+  // 7. Fire level-up push only on actual upward progression (non-blocking)
+  if (leveledUp && user.expoPushToken) {
     sendLevelUpPush(user.expoPushToken, user.firstName, newLevelValue).catch(console.error);
   }
 

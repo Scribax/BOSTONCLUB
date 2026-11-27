@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { authenticate, requireAdmin, requireStaff } from "../middlewares/auth";
-import { redemptionRateLimit } from "../middlewares/rateLimit";
+import { redemptionRateLimit, promoClaimRateLimit } from "../middlewares/rateLimit";
 import { addPoints, getMyPointsHistory, getLeaderboard } from "../controllers/points.controller";
 import { getAllRewards, createReward, deleteReward, updateReward, reorderRewards } from "../controllers/rewards.controller";
 import { generateRedemptionQR, confirmRedemption, getRedemptionStatus, cancelRedemption, getScannerHistory, getActiveRedemption, getMyRedemptionHistory } from "../controllers/redemptions.controller";
@@ -69,7 +69,7 @@ router.post("/admin/push", authenticate, requireAdmin, sendCustomPush);
 
 // Promo Tokens
 router.post("/promo/generate", authenticate, requireAdmin, generatePromoToken);
-router.post("/promo/claim", authenticate, claimPromoToken);
+router.post("/promo/claim", authenticate, promoClaimRateLimit, claimPromoToken);
 
 // VIP Settings
 router.get("/settings", getSettings);

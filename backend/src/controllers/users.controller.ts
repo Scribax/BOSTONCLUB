@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { calculateMembershipLevel } from "../services/user.service";
+import { calculateMembershipLevel, deleteUserAccount, normalizeLevel } from "../services/user.service";
 import { prisma } from "../utils/prisma";
 
 export const getAllUsers = async (req: Request, res: Response): Promise<void> => {
@@ -49,7 +49,7 @@ export const getAllUsers = async (req: Request, res: Response): Promise<void> =>
         }
       },
     });
-    res.json(users);
+    res.json(users.map(u => ({ ...u, membershipLevel: normalizeLevel(u.membershipLevel) })));
   } catch (error) {
     res.status(500).json({ message: "Server Error" });
   }
@@ -58,7 +58,14 @@ export const getAllUsers = async (req: Request, res: Response): Promise<void> =>
 export const adjustPoints = async (req: Request, res: Response): Promise<void> => {
   try {
     const { id: userId } = req.params;
-    const { points: delta, reason, mode } = req.body;
+    const { points: rawDelta, reason, mode } = req.body;
+    const delta = Number(rawDelta);
+
+    if (!Number.isFinite(delta)) {
+      res.status(400).json({ message: "Cantidad de puntos inválida" });
+      return;
+    }
+    const intDelta = Math.round(delta);
 
     const result = await prisma.$transaction(async (tx) => {
       const currentUser = await tx.user.findUnique({
@@ -70,9 +77,9 @@ export const adjustPoints = async (req: Request, res: Response): Promise<void> =
 
       let finalPointsValue: number;
       if (mode === "set") {
-        finalPointsValue = Math.max(0, delta);
+        finalPointsValue = Math.max(0, intDelta);
       } else {
-        finalPointsValue = Math.max(0, currentUser.points + delta);
+        finalPointsValue = Math.max(0, currentUser.points + intDelta);
       }
 
       const actualDelta = finalPointsValue - currentUser.points;
@@ -160,15 +167,7 @@ export const toggleVipRewardStatus = async (req: Request, res: Response): Promis
 export const deleteUser = async (req: Request, res: Response): Promise<void> => {
   try {
     const { id } = req.params;
-    await prisma.$transaction(async (tx) => {
-      await tx.user.updateMany({ where: { referredById: id as string }, data: { referredById: null } });
-      await tx.pointHistory.deleteMany({ where: { userId: id as string } });
-      await tx.redemption.deleteMany({ where: { userId: id as string } });
-      await tx.notification.deleteMany({ where: { userId: id as string } });
-      await tx.visit.deleteMany({ where: { userId: id as string } });
-      await tx.posTransaction.deleteMany({ where: { userId: id as string } });
-      await tx.user.delete({ where: { id: id as string } });
-    });
+    await prisma.$transaction((tx) => deleteUserAccount(tx, id as string));
     res.json({ message: "User deleted" });
   } catch (error) {
     res.status(500).json({ message: "Server Error" });

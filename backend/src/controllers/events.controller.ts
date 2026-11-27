@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { sendEventPublishedNotification } from "../services/push.service";
 import jwt from "jsonwebtoken";
 import { prisma } from "../utils/prisma";
+import { calculateAge } from "../utils/date";
 
 export const getAllEvents = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -23,14 +24,7 @@ export const getAllEvents = async (req: Request, res: Response): Promise<void> =
                   isAdmin = true;
                   isMinor = false; 
                } else if (user && user.birthDate) {
-                  const today = new Date();
-                  const birthDate = new Date(user.birthDate);
-                  let age = today.getFullYear() - birthDate.getFullYear();
-                  const m = today.getMonth() - birthDate.getMonth();
-                  if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
-                     age--;
-                  }
-                  if (age >= 18) {
+                  if (calculateAge(user.birthDate) >= 18) {
                      isMinor = false;
                   }
                }

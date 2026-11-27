@@ -1,6 +1,16 @@
 import { Request, Response } from "express";
 import crypto from "crypto";
 import { prisma } from "../utils/prisma";
+import { calculateAge } from "../utils/date";
+import { calculateMembershipLevel, LEVEL_ORDER, normalizeLevel } from "../services/user.service";
+
+class RedemptionError extends Error {
+  statusCode: number;
+  constructor(message: string, statusCode: number = 400) {
+    super(message);
+    this.statusCode = statusCode;
+  }
+}
 
 // User requests a redemption QR
 export const generateRedemptionQR = async (req: any, res: Response): Promise<void> => {
@@ -18,24 +28,18 @@ export const generateRedemptionQR = async (req: any, res: Response): Promise<voi
 
     const qrToken = crypto.randomBytes(32).toString("hex");
 
-    // Fetch user for age validation
-    const user = await prisma.user.findUnique({ where: { id: userId } });
+    // Fetch user for age and level validation
+    const [user, settings] = await Promise.all([
+      prisma.user.findUnique({ where: { id: userId } }),
+      prisma.clubSettings.findUnique({ where: { id: "singleton" } })
+    ]);
     if (!user) {
       res.status(404).json({ message: "User not found" });
       return;
     }
 
-    let isAdult = false;
-    if (user.birthDate) {
-      const today = new Date();
-      const birthDate = new Date(user.birthDate);
-      let age = today.getFullYear() - birthDate.getFullYear();
-      const m = today.getMonth() - birthDate.getMonth();
-      if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
-        age--;
-      }
-      if (age >= 18) isAdult = true;
-    }
+    const isAdult = user.birthDate ? calculateAge(user.birthDate) >= 18 : false;
+    const effectiveLevel = settings ? calculateMembershipLevel(user.points, settings) : normalizeLevel(user.membershipLevel);
 
     // --- GLOBAL PENDING CHECK ---
     // 1. Auto-cleanup expired ones first
@@ -66,8 +70,8 @@ export const generateRedemptionQR = async (req: any, res: Response): Promise<voi
 
     if (rewardId) {
       const reward = await prisma.reward.findUnique({ where: { id: rewardId } });
-      if (!reward) {
-        res.status(404).json({ message: "Reward not found" });
+      if (!reward || !reward.isActive) {
+        res.status(404).json({ message: "Premio no encontrado o no disponible" });
         return;
       }
 
@@ -91,8 +95,8 @@ export const generateRedemptionQR = async (req: any, res: Response): Promise<voi
 
     if (eventId) {
       const event = await prisma.event.findUnique({ where: { id: eventId } });
-      if (!event || !event.isRedeemable) {
-        res.status(404).json({ message: "Promotion not redeemable or not found" });
+      if (!event || !event.isActive || !event.isRedeemable) {
+        res.status(404).json({ message: "Promoción no disponible o no canjeable" });
         return;
       }
 
@@ -153,10 +157,24 @@ export const generateRedemptionQR = async (req: any, res: Response): Promise<voi
         return;
       }
 
+      const userLevelIdx = LEVEL_ORDER.indexOf(effectiveLevel);
+      const benefitLevelIdx = LEVEL_ORDER.indexOf(normalizeLevel(benefit.level));
+      if (benefitLevelIdx > userLevelIdx) {
+        res.status(403).json({ message: `Este beneficio requiere nivel ${benefit.level}.` });
+        return;
+      }
+
       // Check policy
       if (benefit.redemptionPolicy === "ONCE_TOTAL") {
         const existing = await prisma.redemption.findFirst({
-          where: { userId, vipBenefitId, status: { in: ["PENDING", "COMPLETED"] } }
+          where: {
+            userId,
+            vipBenefitId,
+            OR: [
+              { status: "COMPLETED" },
+              { status: "PENDING", expiresAt: { gt: new Date() } }
+            ]
+          }
         });
         if (existing) {
           res.status(400).json({ message: "Ya has canjeado este beneficio permanentemente." });
@@ -169,7 +187,10 @@ export const generateRedemptionQR = async (req: any, res: Response): Promise<voi
             userId,
             vipBenefitId,
             createdAt: { gte: sixteenHoursAgo },
-            status: { in: ["PENDING", "COMPLETED"] }
+            OR: [
+              { status: "COMPLETED" },
+              { status: "PENDING", expiresAt: { gt: new Date() } }
+            ]
           }
         });
         if (existing) {
@@ -197,14 +218,20 @@ export const confirmRedemption = async (req: Request, res: Response): Promise<vo
     const { qrToken: rawToken } = req.body;
     const staffId = (req as any).user?.id;
 
+    if (!rawToken || typeof rawToken !== "string" || !rawToken.trim()) {
+      res.status(400).json({ message: "Token QR requerido." });
+      return;
+    }
+
     // TOTP Dynamic QR Check (Format: token|timestamp)
-    let qrToken = rawToken;
-    if (rawToken && rawToken.includes('|')) {
-      const parts = rawToken.split('|');
+    let qrToken = rawToken.trim();
+    if (qrToken.includes('|')) {
+      const parts = qrToken.split('|');
       qrToken = parts[0];
       const timestamp = parseInt(parts[1], 10);
+      const ageMs = Date.now() - timestamp;
       
-      if (isNaN(timestamp) || Date.now() - timestamp > 60000) { // 60 seconds leeway for network latency
+      if (isNaN(timestamp) || ageMs > 60000 || ageMs < -30000) { // 60 seconds leeway for network latency
         res.status(400).json({ message: "El código QR ha expirado (Anti-Fraude). Por favor pídale al cliente que le muestre el QR actual de su pantalla." });
         return;
       }
@@ -253,7 +280,7 @@ export const confirmRedemption = async (req: Request, res: Response): Promise<vo
         });
 
         if (updateResult.count === 0) {
-          throw new Error("Este QR ya fue procesado o no es válido.");
+          throw new RedemptionError("Este QR ya fue procesado o no es válido.", 400);
         }
 
         // 2. Deduct points atomically
@@ -266,7 +293,7 @@ export const confirmRedemption = async (req: Request, res: Response): Promise<vo
         });
 
         if (userUpdate.count === 0) {
-          throw new Error("El usuario no tiene puntos suficientes para completar este canje.");
+          throw new RedemptionError("El usuario no tiene puntos suficientes para completar este canje.", 400);
         }
 
         // 3. Create history
@@ -280,7 +307,7 @@ export const confirmRedemption = async (req: Request, res: Response): Promise<vo
         });
       });
     } else if (redemption.eventId) {
-      if (!redemption.event) {
+      if (!redemption.event || !redemption.event.isActive || !redemption.event.isRedeemable) {
         res.status(404).json({ message: "Esta promoción ya no está disponible." });
         return;
       }
@@ -292,7 +319,7 @@ export const confirmRedemption = async (req: Request, res: Response): Promise<vo
         });
 
         if (updateResult.count === 0) {
-          throw new Error("Este QR ya fue procesado.");
+          throw new RedemptionError("Este QR ya fue procesado.", 400);
         }
 
         await tx.pointHistory.create({
@@ -305,8 +332,16 @@ export const confirmRedemption = async (req: Request, res: Response): Promise<vo
         });
       });
     } else if (redemption.vipBenefitId) {
-      if (!redemption.vipBenefit) {
+      if (!redemption.vipBenefit || !redemption.vipBenefit.isActive) {
         res.status(404).json({ message: "Este beneficio VIP ya no está disponible." });
+        return;
+      }
+      const settings = await prisma.clubSettings.findUnique({ where: { id: "singleton" } });
+      const effectiveLevel = settings
+        ? calculateMembershipLevel(redemption.user.points, settings)
+        : normalizeLevel(redemption.user.membershipLevel);
+      if (LEVEL_ORDER.indexOf(normalizeLevel(redemption.vipBenefit.level)) > LEVEL_ORDER.indexOf(effectiveLevel)) {
+        res.status(403).json({ message: `El usuario no alcanza el nivel ${redemption.vipBenefit.level} requerido.` });
         return;
       }
       await prisma.$transaction(async (tx) => {
@@ -316,7 +351,7 @@ export const confirmRedemption = async (req: Request, res: Response): Promise<vo
         });
 
         if (updateResult.count === 0) {
-          throw new Error("Este QR ya fue procesado.");
+          throw new RedemptionError("Este QR ya fue procesado.", 400);
         }
 
         await tx.pointHistory.create({
@@ -332,15 +367,9 @@ export const confirmRedemption = async (req: Request, res: Response): Promise<vo
 
     // Smart ID check: Only alert if reward is adult-only AND user is younger than 25
     let requiresIdCheck = false;
-    if (redemption.reward?.isAdultOnly) {
-      const birthDate = redemption.user.birthDate ? new Date(redemption.user.birthDate) : null;
-      if (birthDate) {
-        const today = new Date();
-        let age = today.getFullYear() - birthDate.getFullYear();
-        const m = today.getMonth() - birthDate.getMonth();
-        if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) age--;
-        
-        if (age < 25) {
+    if (redemption.reward?.isAdultOnly || redemption.event?.isAdultOnly) {
+      if (redemption.user.birthDate) {
+        if (calculateAge(redemption.user.birthDate) < 25) {
           requiresIdCheck = true;
         }
       } else {
@@ -356,6 +385,10 @@ export const confirmRedemption = async (req: Request, res: Response): Promise<vo
       requiresIdCheck
     });
   } catch (error) {
+    if (error instanceof RedemptionError) {
+      res.status(error.statusCode).json({ message: error.message });
+      return;
+    }
     console.error(error);
     res.status(500).json({ message: "Server Error" });
   }

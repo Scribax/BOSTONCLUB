@@ -20,7 +20,7 @@ model User {
   birthDate               DateTime?
   role                    String           @default("CUSTOMER")
   points                  Int              @default(0)
-  membershipLevel         String           @default("BRONZE")
+  membershipLevel         String           @default("BRONCE")
   isBlocked               Boolean          @default(false)
   isEmailVerified         Boolean          @default(false)
   verificationCode        String?
