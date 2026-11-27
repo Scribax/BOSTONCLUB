@@ -4,6 +4,8 @@ import { View, Text, ScrollView, FlatList, TouchableOpacity, ActivityIndicator, 
 
 const HERO_FALLBACK_IMG = require('../../assets/images/hero-club-default.jpg');
 const VIP_CREST_IMG = require('../../assets/images/boston-vip-crest.jpg');
+const ROULETTE_THUMB_IMG = require('../../assets/images/roulette-wheel-3d.png');
+const MYSTERY_BOX_THUMB_IMG = require('../../assets/images/mystery-box-closed.jpg');
 import { Crown, Star, Flame, Ticket, ArrowRight, User as UserIcon, MapPin, CreditCard, Gift, QrCode, History, X, Calendar, TrendingUp, Zap, WifiOff, Dices } from 'lucide-react-native';
 import { BostonRouletteModal } from '../roulette/BostonRouletteModal';
 import { MysteryBoxModal } from '../vip/MysteryBoxModal';
@@ -551,56 +553,63 @@ export default function DashboardDefault({
           </TouchableOpacity>
         </FadeInView>
 
-        {/* Ruleta Boston 3D Banner */}
+        {/* Ruleta Boston 3D + Cofre VIP (Mystery Box) Bento Row */}
         <FadeInView delay={650} className="px-6 mt-4">
-          <TouchableOpacity
-            activeOpacity={0.9}
-            onPress={() => setShowRoulette(true)}
-            style={{
-              minHeight: 78,
-              borderRadius: 24,
-              overflow: 'hidden',
-              borderWidth: 1,
-              borderColor: 'rgba(255, 59, 48, 0.35)',
-              backgroundColor: '#0D090D',
-            }}
-          >
-            <LinearGradient
-              colors={['rgba(255, 59, 48, 0.14)', 'rgba(245, 196, 81, 0.08)', 'transparent']}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={{ flex: 1, paddingHorizontal: 18, paddingVertical: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <TouchableOpacity
+              activeOpacity={0.9}
+              onPress={() => setShowRoulette(true)}
+              style={{
+                flex: 1,
+                borderRadius: 24,
+                overflow: 'hidden',
+                borderWidth: 1,
+                borderColor: 'rgba(255, 59, 48, 0.35)',
+                backgroundColor: '#0D090D',
+                padding: 14,
+              }}
             >
-              <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-                <View
-                  style={{
-                    width: 46,
-                    height: 46,
-                    borderRadius: 15,
-                    backgroundColor: 'rgba(255, 59, 48, 0.14)',
-                    borderWidth: 1,
-                    borderColor: 'rgba(255, 59, 48, 0.35)',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    marginRight: 14,
-                  }}
-                >
-                  <Dices size={22} color="#FF5C52" />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text className="text-white font-black uppercase text-[11px] tracking-widest italic">
-                    Ruleta Boston VIP
-                  </Text>
-                  <Text className="text-[#F5C451] font-bold text-[9px] uppercase tracking-wider mt-0.5">
-                    Probá tu suerte y ganá puntos o tragos
-                  </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+                <Image source={ROULETTE_THUMB_IMG} style={{ width: 42, height: 42 }} resizeMode="contain" />
+                <View style={{ backgroundColor: '#FF3B30', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 }}>
+                  <Text style={{ color: '#FFF', fontWeight: '900', fontSize: 9, textTransform: 'uppercase', letterSpacing: 1 }}>Girar</Text>
                 </View>
               </View>
-              <View style={{ backgroundColor: '#FF3B30', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12 }}>
-                <Text className="text-white font-black text-[10px] uppercase tracking-wider">Girar</Text>
+              <Text style={{ color: '#FFF', fontWeight: '900', fontSize: 12, textTransform: 'uppercase', fontStyle: 'italic' }}>
+                Ruleta VIP
+              </Text>
+              <Text style={{ color: 'rgba(255,255,255,0.55)', fontWeight: '700', fontSize: 9, marginTop: 2 }}>
+                Ganá puntos o tragos
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              activeOpacity={0.9}
+              onPress={() => setShowMysteryBox(true)}
+              style={{
+                flex: 1,
+                borderRadius: 24,
+                overflow: 'hidden',
+                borderWidth: 1,
+                borderColor: 'rgba(245, 196, 81, 0.35)',
+                backgroundColor: '#0C0A07',
+                padding: 14,
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+                <Image source={MYSTERY_BOX_THUMB_IMG} style={{ width: 42, height: 42, borderRadius: 10 }} resizeMode="cover" />
+                <View style={{ backgroundColor: '#F5C451', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 }}>
+                  <Text style={{ color: '#050505', fontWeight: '900', fontSize: 9, textTransform: 'uppercase', letterSpacing: 1 }}>Abrir</Text>
+                </View>
               </View>
-            </LinearGradient>
-          </TouchableOpacity>
+              <Text style={{ color: '#FFF', fontWeight: '900', fontSize: 12, textTransform: 'uppercase', fontStyle: 'italic' }}>
+                Cofre VIP
+              </Text>
+              <Text style={{ color: 'rgba(255,255,255,0.55)', fontWeight: '700', fontSize: 9, marginTop: 2 }}>
+                Mystery Box Boston
+              </Text>
+            </TouchableOpacity>
+          </View>
         </FadeInView>
 
         {/* New Premium Action Grid */}
