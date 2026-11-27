@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity, SafeAreaView } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { ArrowLeft, Flame, Users, Sparkles, Skull, ChevronRight, Moon, Ghost, FlaskConical } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -32,10 +33,10 @@ export default function ClubInfoHalloween(props: ClubInfoProps) {
   const { user, theme, isEnabled, pointsRate, referralPoints, streak, multiplier, progressWidth } = props;
 
   return (
-    <SafeAreaView className="flex-1 bg-[#0a050f]">
-       <ScrollView showsVerticalScrollIndicator={false} className="flex-1">
-          <View className="relative">
-             <LinearGradient colors={['#1a0b2e', '#0d0714', '#0a050f']} className="pt-14 pb-20 px-6">
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#0a050f' }} edges={['top']}>
+       <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }}>
+          <View style={{ position: 'relative' }}>
+             <LinearGradient colors={['#1a0b2e', '#0d0714', '#0a050f']} style={{ paddingTop: 56, paddingBottom: 80, paddingHorizontal: 24 }}>
                 <TouchableOpacity onPress={() => router.back()} className="absolute top-14 left-6 z-20 w-11 h-11 bg-black/40 border border-white/10 rounded-3xl items-center justify-center backdrop-blur-md">
                    <ArrowLeft color={theme.primary} size={24} />
                 </TouchableOpacity>
@@ -121,7 +122,7 @@ export default function ClubInfoHalloween(props: ClubInfoProps) {
 
           <View className="px-6 pb-16">
              <TouchableOpacity onPress={() => router.back()} activeOpacity={0.9} style={{ borderColor: `${theme.primary}66` }} className="h-20 rounded-3xl overflow-hidden border shadow-2xl">
-                <LinearGradient colors={[theme.primary, '#9d00ff']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} className="flex-1 items-center justify-center">
+                <LinearGradient colors={[theme.primary, '#9d00ff']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
                    <Text className="text-black text-xl font-black uppercase italic tracking-widest">EL PACTO SE HA SELLADO</Text>
                 </LinearGradient>
              </TouchableOpacity>

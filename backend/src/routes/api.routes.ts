@@ -14,6 +14,7 @@ import { getAllVipBenefits, getMyVipBenefits, createVipBenefit, updateVipBenefit
 import { getAllAvatars, createAvatar, deleteAvatar } from "../controllers/avatars.controller";
 import { generateMemberToken, creditPointsByToken, verifyMemberToken } from "../controllers/member-qr.controller";
 import { getAllFlags, createFlag, updateFlag, deleteFlag, getPublicFlags } from "../controllers/feature-flag.controller";
+import { getRouletteStatus, spinRoulette, adminGetRoulette, adminUpdateRouletteSettings, adminCreateRoulettePrize, adminUpdateRoulettePrize, adminDeleteRoulettePrize } from "../controllers/roulette.controller";
 
 const router = Router();
 
@@ -101,5 +102,14 @@ router.get("/flags", authenticate, requireAdmin, getAllFlags);
 router.post("/flags", authenticate, requireAdmin, createFlag);
 router.patch("/flags/:id", authenticate, requireAdmin, updateFlag);
 router.delete("/flags/:id", authenticate, requireAdmin, deleteFlag);
+
+// Ruleta Boston
+router.get("/roulette/status", authenticate, getRouletteStatus);
+router.post("/roulette/spin", authenticate, spinRoulette);
+router.get("/admin/roulette", authenticate, requireAdmin, adminGetRoulette);
+router.patch("/admin/roulette/settings", authenticate, requireAdmin, adminUpdateRouletteSettings);
+router.post("/admin/roulette/prizes", authenticate, requireAdmin, adminCreateRoulettePrize);
+router.patch("/admin/roulette/prizes/:id", authenticate, requireAdmin, adminUpdateRoulettePrize);
+router.delete("/admin/roulette/prizes/:id", authenticate, requireAdmin, adminDeleteRoulettePrize);
 
 export default router;

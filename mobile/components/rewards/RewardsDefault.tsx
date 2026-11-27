@@ -7,6 +7,9 @@ import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Reward, RewardsProps } from './types';
 
+const REWARD_DRINK_FALLBACK = require('../../assets/images/mission-bar.jpg');
+const REWARD_OTHER_FALLBACK = require('../../assets/images/mission-promos.jpg');
+
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 const CATEGORIES = [
@@ -148,7 +151,7 @@ export default function RewardsDefault({ userPoints, rewards, loading, theme }: 
             >
                <View style={{ width: '100%', height: 200, borderRadius: 32, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' }}>
                   <Image 
-                    source={{ uri: resolveImageUrl(featuredReward.imageUrl) || 'https://images.unsplash.com/photo-1550547660-d9450f859349?q=80&w=500' }} 
+                    source={featuredReward.imageUrl ? { uri: resolveImageUrl(featuredReward.imageUrl) || '' } : REWARD_DRINK_FALLBACK} 
                     style={{ width: '100%', height: '100%' }}
                     resizeMode="cover"
                   />
@@ -201,14 +204,12 @@ export default function RewardsDefault({ userPoints, rewards, loading, theme }: 
                        }}
                      >
                         {/* Left side: Image */}
-                        <View style={{ width: 140, height: '100%', backgroundColor: '#1a1a1a', position: 'relative' }}>
-                           {reward.imageUrl ? (
-                              <Image source={{ uri: resolveImageUrl(reward.imageUrl) || '' }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
-                           ) : (
-                              <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-                                 <Text style={{ fontSize: 50 }}>{reward.type === 'BEBIDA' ? '🍺' : '🍔'}</Text>
-                              </View>
-                           )}
+                        <View style={{ width: 140, height: '100%', backgroundColor: '#121215', position: 'relative' }}>
+                           <Image
+                             source={reward.imageUrl ? { uri: resolveImageUrl(reward.imageUrl) || '' } : (reward.type === 'BEBIDA' ? REWARD_DRINK_FALLBACK : REWARD_OTHER_FALLBACK)}
+                             style={{ width: '100%', height: '100%', opacity: reward.imageUrl ? 1 : 0.85 }}
+                             resizeMode="cover"
+                           />
                            
                            {/* Gradient to blend with background */}
                            <LinearGradient

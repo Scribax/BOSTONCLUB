@@ -280,7 +280,7 @@ export default function DashboardSettingsPage() {
                           </div>
                         ) : (
                           banner.imageUrl ? (
-                            <img src={banner.imageUrl.startsWith('http') ? banner.imageUrl : `https://mybostonclub.com${banner.imageUrl}`} className="w-full h-full object-cover opacity-60" />
+                            <img src={banner.imageUrl.startsWith('http') ? banner.imageUrl : `${API_URL.replace('/api', '')}${banner.imageUrl}`} className="w-full h-full object-cover opacity-60" />
                           ) : (
                             <ImageIcon className="w-8 h-8 text-white/10" />
                           )
@@ -331,7 +331,7 @@ export default function DashboardSettingsPage() {
                     {/* Banners Area */}
                     <div className="w-full h-[65%] bg-zinc-900 flex items-center justify-center relative">
                        {banners.length > 0 && banners[0].mediaType === 'IMAGE' && banners[0].imageUrl ? (
-                         <img src={banners[0].imageUrl.startsWith('http') ? banners[0].imageUrl : `https://mybostonclub.com${banners[0].imageUrl}`} className="w-full h-full object-cover opacity-60" />
+                         <img src={banners[0].imageUrl.startsWith('http') ? banners[0].imageUrl : `${API_URL.replace('/api', '')}${banners[0].imageUrl}`} className="w-full h-full object-cover opacity-60" />
                        ) : (
                          <div className="items-center flex flex-col gap-3">
                             <ImageIcon className="w-12 h-12 text-white/5" />
@@ -454,7 +454,7 @@ export default function DashboardSettingsPage() {
                        <div className="flex flex-wrap gap-4 mb-4">
                          {gallery.map((img, idx) => (
                            <div key={idx} className="w-20 h-20 bg-white/5 rounded-xl border border-white/10 overflow-hidden relative group">
-                             <img src={img.startsWith('http') ? img : `https://mybostonclub.com${img}`} className="w-full h-full object-cover" />
+                             <img src={img.startsWith('http') ? img : `${API_URL.replace('/api', '')}${img}`} className="w-full h-full object-cover" />
                              <button 
                                onClick={() => setGallery(gallery.filter((_, i) => i !== idx))}
                                className="absolute top-1 right-1 bg-black/80 w-6 h-6 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"

@@ -363,6 +363,26 @@ export const confirmRedemption = async (req: Request, res: Response): Promise<vo
           }
         });
       });
+    } else if (redemption.customTitle) {
+      await prisma.$transaction(async (tx) => {
+        const updateResult = await tx.redemption.updateMany({
+          where: { id: redemption.id, status: "PENDING" },
+          data: { status: "COMPLETED", scannedById: staffId }
+        });
+
+        if (updateResult.count === 0) {
+          throw new RedemptionError("Este QR ya fue procesado.", 400);
+        }
+
+        await tx.pointHistory.create({
+          data: {
+            userId: redemption.userId,
+            pointsGained: 0,
+            source: "RULETA_BOSTON",
+            description: `Premio Ruleta canjeado: ${redemption.customTitle} (Staff: ${staffName})`
+          }
+        });
+      });
     }
 
     // Smart ID check: Only alert if reward is adult-only AND user is younger than 25
@@ -495,8 +515,8 @@ export const getScannerHistory = async (req: Request, res: Response): Promise<vo
       scannedByName: h.scannedBy ? `${h.scannedBy.firstName} ${h.scannedBy.lastName}` : 'Sistema',
       userName: `${h.user.firstName} ${h.user.lastName}`,
       userDni: h.user.dni || 'No registrado',
-      type: h.rewardId ? 'REWARD' : (h.vipBenefitId ? 'VIP_BENEFIT' : 'PROMO'),
-      details: h.reward?.name || h.vipBenefit?.title || h.event?.title || 'Premio desconocido'
+      type: h.rewardId ? 'REWARD' : (h.vipBenefitId ? 'VIP_BENEFIT' : (h.customTitle ? 'ROULETTE' : 'PROMO')),
+      details: h.reward?.name || h.vipBenefit?.title || h.event?.title || h.customTitle || 'Premio desconocido'
     }));
 
     res.json(formattedHistory);
@@ -532,7 +552,7 @@ export const getActiveRedemption = async (req: any, res: Response): Promise<void
       id: active.id,
       qrToken: active.qrToken,
       expiresAt: active.expiresAt,
-      title: active.reward?.name || active.vipBenefit?.title || active.event?.title || "Canje pendiente"
+      title: active.reward?.name || active.vipBenefit?.title || active.event?.title || active.customTitle || "Canje pendiente"
     });
   } catch (error) {
     console.error("[GetActiveRedemption Error]", error);
@@ -565,9 +585,9 @@ export const getMyRedemptionHistory = async (req: any, res: Response): Promise<v
       id: r.id,
       status: r.status,
       createdAt: r.createdAt,
-      title: r.reward?.name || r.event?.title || r.vipBenefit?.title || "Canje",
+      title: r.reward?.name || r.event?.title || r.vipBenefit?.title || r.customTitle || "Canje",
       pointsCost: r.reward?.pointsRequired ?? null,
-      type: r.reward ? "REWARD" : r.event ? "EVENT" : "VIP_BENEFIT",
+      type: r.reward ? "REWARD" : r.event ? "EVENT" : r.vipBenefit ? "VIP_BENEFIT" : "ROULETTE",
     }));
 
     res.json(result);

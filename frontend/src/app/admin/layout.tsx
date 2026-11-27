@@ -1,6 +1,6 @@
 "use client";
 
-import { ShieldCheck, Users, QrCode, LayoutDashboard, CalendarPlus, Gift, Zap, Monitor, Settings, Smartphone, Coins, Smile, ToggleLeft, CreditCard } from "lucide-react";
+import { ShieldCheck, Users, QrCode, LayoutDashboard, CalendarPlus, Gift, Zap, Monitor, Settings, Smartphone, Coins, Smile, ToggleLeft, CreditCard, Dices } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -96,6 +96,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <Link href="/admin/rewards" className="shrink-0 flex flex-col md:flex-row items-center gap-2 md:gap-4 p-3 md:px-4 md:py-3 rounded-xl hover:bg-white/5 transition-colors text-white/70 hover:text-white">
                <Gift className="w-5 h-5" />
                <span className="text-[10px] md:text-sm font-bold uppercase tracking-wider">Gestión Premios</span>
+            </Link>
+
+            <Link href="/admin/roulette" className="shrink-0 flex flex-col md:flex-row items-center gap-2 md:gap-4 p-3 md:px-4 md:py-3 rounded-xl hover:bg-white/5 transition-colors text-white/70 hover:text-white">
+               <Dices className="w-5 h-5 text-boston-gold" />
+               <span className="text-[10px] md:text-sm font-bold uppercase tracking-wider">Ruleta Boston</span>
             </Link>
 
             <Link href="/admin/promo" className="shrink-0 flex flex-col md:flex-row items-center gap-2 md:gap-4 p-3 md:px-4 md:py-3 rounded-xl hover:bg-white/5 transition-colors text-white/70 hover:text-white">

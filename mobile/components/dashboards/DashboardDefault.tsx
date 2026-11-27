@@ -1,7 +1,11 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useAnimatedCounter } from '../../hooks/useAnimatedCounter';
-import { View, Text, ScrollView, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl, Image, Modal, Animated, useWindowDimensions, Alert, InteractionManager } from 'react-native';
-import { Crown, Star, Flame, Ticket, ArrowRight, User as UserIcon, MapPin, CreditCard, Gift, QrCode, History, X, Calendar, TrendingUp, Zap } from 'lucide-react-native';
+import { View, Text, ScrollView, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl, Image, Modal, Animated, useWindowDimensions, Alert, StyleSheet } from 'react-native';
+
+const HERO_FALLBACK_IMG = require('../../assets/images/hero-club-default.jpg');
+const VIP_CREST_IMG = require('../../assets/images/boston-vip-crest.jpg');
+import { Crown, Star, Flame, Ticket, ArrowRight, User as UserIcon, MapPin, CreditCard, Gift, QrCode, History, X, Calendar, TrendingUp, Zap, WifiOff, Dices } from 'lucide-react-native';
+import { BostonRouletteModal } from '../roulette/BostonRouletteModal';
 import api, { logout } from '../../lib/api';
 import { StatusBar } from 'expo-status-bar';
 import { VideoPlayer } from '../../components/VideoPlayer';
@@ -83,17 +87,26 @@ export default function DashboardDefault({
   const CAROUSEL_WIDTH = SCREEN_WIDTH - 48; // SCREEN_WIDTH minus px-6 (24px * 2)
   const [currentBannerIdx, setCurrentBannerIdx] = useState(0);
   const [currentPromoIdx, setCurrentPromoIdx] = useState(0);
+  const [showRoulette, setShowRoulette] = useState(false);
+  const currentBannerIdxRef = useRef(0);
+  const currentPromoIdxRef = useRef(0);
+  currentBannerIdxRef.current = currentBannerIdx;
+  currentPromoIdxRef.current = currentPromoIdx;
 
   // FIX: New Architecture requiere que estas referencias sean estables (no recreadas en cada render)
   const onViewableItemsChangedRef = useRef(({ viewableItems }: any) => {
     if (viewableItems.length > 0) {
-      setCurrentBannerIdx(viewableItems[0].index ?? 0);
+      const idx = viewableItems[0].index ?? 0;
+      currentBannerIdxRef.current = idx;
+      setCurrentBannerIdx(idx);
     }
   });
 
   const onPromoViewableItemsChangedRef = useRef(({ viewableItems }: any) => {
     if (viewableItems.length > 0) {
-      setCurrentPromoIdx(viewableItems[0].index ?? 0);
+      const idx = viewableItems[0].index ?? 0;
+      currentPromoIdxRef.current = idx;
+      setCurrentPromoIdx(idx);
     }
   });
 
@@ -101,34 +114,34 @@ export default function DashboardDefault({
   const bannerListRef = useRef<FlatList>(null);
   const promoListRef = useRef<FlatList>(null);
 
-  // Auto-scroll effects
+  // Auto-scroll effects (sin recrear el intervalo en cada cambio de slide)
   useEffect(() => {
     if (isScreenFocused && banners.length > 1) {
       const interval = setInterval(() => {
-        const nextIdx = (currentBannerIdx + 1) % banners.length;
+        const nextIdx = (currentBannerIdxRef.current + 1) % banners.length;
         try {
           bannerListRef.current?.scrollToIndex({ index: nextIdx, animated: true });
-        } catch (e) {
+        } catch {
           // Ignorar silenciosamente si el layout aún no cargó
         }
       }, 6000);
       return () => clearInterval(interval);
     }
-  }, [banners, currentBannerIdx, isScreenFocused]);
+  }, [banners.length, isScreenFocused]);
 
   useEffect(() => {
     if (isScreenFocused && promoBanners.length > 1) {
       const interval = setInterval(() => {
-        const nextIdx = (currentPromoIdx + 1) % promoBanners.length;
+        const nextIdx = (currentPromoIdxRef.current + 1) % promoBanners.length;
         try {
           promoListRef.current?.scrollToIndex({ index: nextIdx, animated: true });
-        } catch (e) {
+        } catch {
           // Ignorar silenciosamente
         }
       }, 6000);
       return () => clearInterval(interval);
     }
-  }, [promoBanners, currentPromoIdx, isScreenFocused]);
+  }, [promoBanners.length, isScreenFocused]);
 
   const animatedPts = useAnimatedCounter(user?.points ?? 0);
 
@@ -145,7 +158,7 @@ export default function DashboardDefault({
     return (
       <View className="flex-1 bg-[#050505] items-center justify-center px-10">
         <View className="w-20 h-20 bg-white/5 rounded-3xl items-center justify-center border border-white/10 mb-6">
-          <Text className="text-4xl">📡</Text>
+          <WifiOff size={32} color="#F5C451" />
         </View>
         <Text className="text-white text-xl font-black italic uppercase tracking-tighter text-center mb-2">Error de conexión</Text>
         <Text className="text-white/40 text-[10px] font-bold text-center mb-10 leading-4 uppercase tracking-widest">
@@ -201,7 +214,7 @@ export default function DashboardDefault({
       <ScrollView
         className="flex-1 bg-[#050505]"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 100 }}
+        contentContainerStyle={{ paddingBottom: 140 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#D4AF37" />}
       >
         {/* Header & Hero Carousel Section */}
@@ -231,17 +244,18 @@ export default function DashboardDefault({
           {/* Birthday Banner pill */}
           {isBirthday && (
             <FadeInView delay={400} style={{ position: 'absolute', top: isHappyHour ? 160 : 120, width: '100%', zIndex: 40, alignItems: 'center' }}>
-              <View style={{ backgroundColor: '#FF3B30', paddingHorizontal: 20, paddingVertical: 8, borderRadius: 20, shadowColor: '#FF3B30', shadowOffset: {width: 0, height: 0}, shadowOpacity: 0.8, shadowRadius: 15, borderWidth: 1, borderColor: '#FFF' }}>
-                <Text style={{ color: 'white', fontWeight: '900', fontSize: 11, textTransform: 'uppercase', letterSpacing: 2 }}>🎂 ¡Feliz Cumpleaños, {user?.firstName}! Tus puntos ya fueron acreditados</Text>
+              <View style={{ backgroundColor: '#FF3B30', paddingHorizontal: 18, paddingVertical: 8, borderRadius: 20, shadowColor: '#FF3B30', shadowOffset: {width: 0, height: 0}, shadowOpacity: 0.8, shadowRadius: 15, borderWidth: 1, borderColor: '#FFF', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Gift size={13} color="white" />
+                <Text style={{ color: 'white', fontWeight: '900', fontSize: 11, textTransform: 'uppercase', letterSpacing: 1.5 }}>¡Feliz Cumpleaños, {user?.firstName}! Puntos acreditados</Text>
               </View>
             </FadeInView>
           )}
 
           {/* Hero Carousel */}
-          <View style={{ height: SCREEN_HEIGHT * 0.75 }}>
+          <View style={{ height: SCREEN_HEIGHT * 0.62 }}>
             <FlatList
               ref={bannerListRef}
-              data={banners.length > 0 ? banners : [{ id: 'empty', title: 'Bienvenido', description: 'Cargando novedades...', mediaType: 'IMAGE' } as any]}
+              data={banners.length > 0 ? banners : [{ id: 'empty', title: 'BOSTON CLUB', description: 'Tu noche exclusiva empieza acá', mediaType: 'IMAGE' } as any]}
               horizontal
               pagingEnabled
               showsHorizontalScrollIndicator={false}
@@ -273,39 +287,45 @@ export default function DashboardDefault({
                       />
                     ) : (
                       <Image
-                        source={{ uri: resolveImageUrl(item.imageUrl) || 'https://images.unsplash.com/photo-1514525253361-bee8718a300a?q=80&w=1000' }}
-                        style={{ width: '100%', height: '100%', opacity: 0.7 }}
+                        source={item.imageUrl ? { uri: resolveImageUrl(item.imageUrl) || '' } : HERO_FALLBACK_IMG}
+                        style={{ width: '100%', height: '100%', opacity: 0.85 }}
                         resizeMode="cover"
                       />
                     )
                   ) : (
                     <Image
-                      source={{ uri: resolveImageUrl(item.imageUrl) || 'https://images.unsplash.com/photo-1514525253361-bee8718a300a?q=80&w=1000' }}
-                      className="w-full h-full opacity-70"
+                      source={item.imageUrl ? { uri: resolveImageUrl(item.imageUrl) || '' } : HERO_FALLBACK_IMG}
+                      style={{ width: '100%', height: '100%', opacity: 0.88 }}
                       resizeMode="cover"
                     />
                   )}
 
-                  {/* Gradient Overlay */}
-                  <View className="absolute inset-0 bg-gradient-to-t from-[#050505] via-transparent to-black/30" />
+                  {/* Real LinearGradient Scrim */}
+                  <LinearGradient
+                    colors={['rgba(5,5,5,0.55)', 'rgba(5,5,5,0.1)', 'rgba(5,5,5,0.88)', '#050505']}
+                    locations={[0, 0.35, 0.78, 1]}
+                    style={StyleSheet.absoluteFill}
+                  />
 
                   {/* Banner Content Overlay */}
-                  <View className="absolute bottom-24 left-0 right-0 px-8">
+                  <View className="absolute bottom-14 left-0 right-0 px-8">
                     <FadeInView delay={300}>
-                      <View className="bg-white px-4 py-2 rounded-sm self-start mb-4 shadow-2xl">
+                      <View className="bg-white px-4 py-1.5 rounded-sm self-start mb-3 shadow-2xl">
                         <Text className="text-black font-black text-xs uppercase italic tracking-tighter">
                           ¡HOLA, {user.firstName.toUpperCase()}!
                         </Text>
                       </View>
-                      <Text className="text-white text-5xl font-black uppercase italic tracking-tighter leading-[42px] mb-2 drop-shadow-2xl">
+                      <Text className="text-white text-5xl font-black uppercase italic tracking-tighter leading-[44px] mb-2">
                         {item.title}
                       </Text>
-                      <Text className="text-white/70 text-sm font-bold uppercase tracking-widest">
+                      <Text className="text-white/75 text-xs font-bold uppercase tracking-widest">
                         {item.description}
                       </Text>
-                      <View className="bg-boston-gold/20 self-start px-3 py-1.5 rounded-full mt-4 border border-boston-gold/30">
-                        <Text className="text-boston-gold font-black text-[8px] tracking-widest uppercase">Toca para ver más</Text>
-                      </View>
+                      {item.id !== 'empty' && (
+                        <View className="bg-boston-gold/20 self-start px-3 py-1.5 rounded-full mt-4 border border-boston-gold/40">
+                          <Text className="text-boston-gold font-black text-[8px] tracking-widest uppercase">Toca para ver más</Text>
+                        </View>
+                      )}
                     </FadeInView>
                   </View>
                 </TouchableOpacity>
@@ -313,7 +333,7 @@ export default function DashboardDefault({
             />
 
             {/* Pagination Dots */}
-            <View className="absolute bottom-16 w-full flex-row justify-center gap-2">
+            <View className="absolute bottom-6 w-full flex-row justify-center gap-2">
               {banners.map((_, idx) => (
                 <View key={idx} className={`h-1 rounded-full transition-all ${idx === currentBannerIdx ? 'w-8 bg-white' : 'w-2 bg-white/20'}`} />
               ))}
@@ -370,13 +390,24 @@ export default function DashboardDefault({
             {/* Header Section */}
             <View className="flex-row justify-between items-start mb-6">
               <View className="flex-row items-center">
-                {/* Round Logo Placeholder */}
-                <View className="w-14 h-14 rounded-full bg-black border-2 border-white/10 items-center justify-center mr-4">
-                  <View className="items-center justify-center">
-                    <Text className="text-white text-[8px] font-black italic tracking-tighter leading-none">BOSTON</Text>
-                    <View className="h-[1px] w-8 bg-boston-red my-0.5" />
-                    <Crown size={12} color="#D4AF37" />
-                  </View>
+                {/* 3D Metallic VIP Crest */}
+                <View
+                  style={{
+                    width: 58,
+                    height: 58,
+                    borderRadius: 29,
+                    overflow: 'hidden',
+                    borderWidth: 1.5,
+                    borderColor: '#D4AF37',
+                    backgroundColor: '#050505',
+                    marginRight: 14,
+                    shadowColor: '#D4AF37',
+                    shadowOpacity: 0.45,
+                    shadowRadius: 10,
+                    elevation: 8,
+                  }}
+                >
+                  <Image source={VIP_CREST_IMG} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
                 </View>
 
                 <View>
@@ -436,14 +467,19 @@ export default function DashboardDefault({
                 </View>
               </View>
 
-              {/* Progress Thumb - Burger Icon Style */}
+              {/* Glowing Orb Progress Thumb */}
               <View
-                style={{ left: `${Math.min(94, Math.max(0, (nextTier?.currentProgress ?? 100) - 2))}%`, backgroundColor: theme.primary }}
-                className="absolute top-[-4px] w-6 h-6 rounded-full border-2 border-[#1a1a1a] items-center justify-center shadow-xl"
+                style={{
+                  left: `${Math.min(94, Math.max(0, (nextTier?.currentProgress ?? 100) - 2))}%`,
+                  backgroundColor: theme.primary,
+                  shadowColor: theme.primary,
+                  shadowOpacity: 0.9,
+                  shadowRadius: 8,
+                  elevation: 6,
+                }}
+                className="absolute top-[-3px] w-5 h-5 rounded-full border-2 border-[#FFF] items-center justify-center"
               >
-                <View className="w-2.5 h-0.5 bg-white rounded-full mb-0.5" />
-                <View className="w-3.5 h-1 bg-boston-gold rounded-sm mb-0.5" />
-                <View className="w-3 h-0.5 bg-white rounded-full" />
+                <View className="w-1.5 h-1.5 rounded-full bg-[#D4AF37]" />
               </View>
             </View>
 
@@ -452,27 +488,27 @@ export default function DashboardDefault({
               <View className="flex-row items-center justify-between mb-4 px-1">
                 <View className="flex-row items-center">
                   <TrendingUp size={11} color={theme.secondary} />
-                  <Text className="text-white/50 text-[9px] font-black uppercase tracking-widest ml-1.5">
+                  <Text className="text-white/60 text-[9px] font-black uppercase tracking-widest ml-1.5">
                     Te faltan <Text style={{ color: theme.secondary }}>{(nextTier.pointsNeeded - (user?.points ?? 0)).toLocaleString()} pts</Text> para {nextTier.name}
                   </Text>
                 </View>
-                <Text className="text-white/20 text-[9px] font-black uppercase">{Math.round(nextTier.currentProgress)}%</Text>
+                <Text className="text-white/50 text-[9px] font-black uppercase">{Math.round(nextTier.currentProgress)}%</Text>
               </View>
             )}
 
             {/* Milestones */}
             <View className="flex-row justify-between px-2">
               <View className="items-center">
-                <Star size={10} color={user.points >= (settings?.goldThreshold || 500) ? '#D4AF37' : '#333'} fill={user.points >= (settings?.goldThreshold || 500) ? '#D4AF37' : 'transparent'} className="mb-2" />
-                <Text className={`text-[10px] font-black uppercase italic ${user.points >= (settings?.goldThreshold || 500) ? 'text-white' : 'text-white/20'}`}>ORO</Text>
+                <Star size={10} color={user.points >= (settings?.goldThreshold || 500) ? '#D4AF37' : 'rgba(255,255,255,0.28)'} fill={user.points >= (settings?.goldThreshold || 500) ? '#D4AF37' : 'transparent'} className="mb-1.5" />
+                <Text className={`text-[10px] font-black uppercase italic ${user.points >= (settings?.goldThreshold || 500) ? 'text-white' : 'text-white/45'}`}>ORO</Text>
               </View>
               <View className="items-center">
-                <Star size={10} color={user.points >= (settings?.platinumThreshold || 1500) ? '#D4AF37' : '#333'} fill={user.points >= (settings?.platinumThreshold || 1500) ? '#D4AF37' : 'transparent'} className="mb-2" />
-                <Text className={`text-[10px] font-black uppercase italic ${user.points >= (settings?.platinumThreshold || 1500) ? 'text-white' : 'text-white/20'}`}>PLATINO</Text>
+                <Star size={10} color={user.points >= (settings?.platinumThreshold || 1500) ? '#D4AF37' : 'rgba(255,255,255,0.28)'} fill={user.points >= (settings?.platinumThreshold || 1500) ? '#D4AF37' : 'transparent'} className="mb-1.5" />
+                <Text className={`text-[10px] font-black uppercase italic ${user.points >= (settings?.platinumThreshold || 1500) ? 'text-white' : 'text-white/45'}`}>PLATINO</Text>
               </View>
               <View className="items-center">
-                <Star size={10} color={user.points >= (settings?.diamondThreshold || 5000) ? '#D4AF37' : '#333'} fill={user.points >= (settings?.diamondThreshold || 5000) ? '#D4AF37' : 'transparent'} className="mb-2" />
-                <Text className={`text-[10px] font-black uppercase italic ${user.points >= (settings?.diamondThreshold || 5000) ? 'text-white' : 'text-white/20'}`}>DIAMANTE</Text>
+                <Star size={10} color={user.points >= (settings?.diamondThreshold || 5000) ? '#D4AF37' : 'rgba(255,255,255,0.28)'} fill={user.points >= (settings?.diamondThreshold || 5000) ? '#D4AF37' : 'transparent'} className="mb-1.5" />
+                <Text className={`text-[10px] font-black uppercase italic ${user.points >= (settings?.diamondThreshold || 5000) ? 'text-white' : 'text-white/45'}`}>DIAMANTE</Text>
               </View>
             </View>
           </TouchableOpacity>
@@ -505,6 +541,58 @@ export default function DashboardDefault({
                 <View className="bg-boston-gold px-4 py-2 rounded-xl">
                   <ArrowRight size={14} color="black" />
                 </View>
+              </View>
+            </LinearGradient>
+          </TouchableOpacity>
+        </FadeInView>
+
+        {/* Ruleta Boston 3D Banner */}
+        <FadeInView delay={650} className="px-6 mt-4">
+          <TouchableOpacity
+            activeOpacity={0.9}
+            onPress={() => setShowRoulette(true)}
+            style={{
+              minHeight: 78,
+              borderRadius: 24,
+              overflow: 'hidden',
+              borderWidth: 1,
+              borderColor: 'rgba(255, 59, 48, 0.35)',
+              backgroundColor: '#0D090D',
+            }}
+          >
+            <LinearGradient
+              colors={['rgba(255, 59, 48, 0.14)', 'rgba(245, 196, 81, 0.08)', 'transparent']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={{ flex: 1, paddingHorizontal: 18, paddingVertical: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+                <View
+                  style={{
+                    width: 46,
+                    height: 46,
+                    borderRadius: 15,
+                    backgroundColor: 'rgba(255, 59, 48, 0.14)',
+                    borderWidth: 1,
+                    borderColor: 'rgba(255, 59, 48, 0.35)',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginRight: 14,
+                  }}
+                >
+                  <Dices size={22} color="#FF5C52" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text className="text-white font-black uppercase text-[11px] tracking-widest italic">
+                    Ruleta Boston VIP
+                  </Text>
+                  <Text className="text-[#F5C451] font-bold text-[9px] uppercase tracking-wider mt-0.5">
+                    Probá tu suerte y ganá puntos o tragos
+                  </Text>
+                </View>
+              </View>
+              <View style={{ backgroundColor: '#FF3B30', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12 }}>
+                <Text className="text-white font-black text-[10px] uppercase tracking-wider">Girar</Text>
               </View>
             </LinearGradient>
           </TouchableOpacity>
@@ -667,7 +755,7 @@ export default function DashboardDefault({
                       {/* Image Content (Absolute background on the right) */}
                       <View className="absolute top-0 right-0 w-[60%] h-full">
                         <Image
-                          source={{ uri: resolveImageUrl(item.imageUrl) || 'https://images.unsplash.com/photo-1550547660-d9450f859349?q=80&w=500' }}
+                          source={item.imageUrl ? { uri: resolveImageUrl(item.imageUrl) || '' } : HERO_FALLBACK_IMG}
                           className="w-full h-full"
                           resizeMode="cover"
                         />
@@ -765,6 +853,18 @@ export default function DashboardDefault({
         </View>
       </Modal>
 
+      {/* Ruleta Boston 3D Modal */}
+      {showRoulette && (
+        <BostonRouletteModal
+          visible={showRoulette}
+          onClose={() => setShowRoulette(false)}
+          onSpinSuccess={() => loadProfile()}
+          onOpenQr={(token, title) =>
+            router.push({ pathname: '/reward-qr', params: { token, reward: title } })
+          }
+        />
+      )}
+
       {/* VIP Status & Benefits Unified Modal — lazy mount */}
       {showBenefits && (
         <VipStatusModal
@@ -800,7 +900,10 @@ export default function DashboardDefault({
               />
             )}
 
-            <View className="p-8 items-center bg-gradient-to-t from-black to-transparent absolute bottom-0 w-full">
+            <LinearGradient
+              colors={['transparent', 'rgba(0,0,0,0.9)']}
+              style={{ position: 'absolute', bottom: 0, width: '100%', padding: 32, alignItems: 'center' }}
+            >
               <Text className="text-2xl font-black text-white italic text-center uppercase tracking-tighter mb-2 shadow-black drop-shadow-md">
                 {currentPopup?.title}
               </Text>
@@ -824,7 +927,7 @@ export default function DashboardDefault({
                   {currentPopup?.benefits || 'VER MÁS'}
                 </Text>
               </TouchableOpacity>
-            </View>
+            </LinearGradient>
           </View>
         </View>
       </Modal>}

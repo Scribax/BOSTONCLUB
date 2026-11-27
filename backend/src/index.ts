@@ -22,11 +22,20 @@ import apiRoutes from "./routes/api.routes";
 import paymentRoutes from "./routes/payments.routes";
 import { loggerMiddleware, logger } from "./utils/logger";
 
-const ALLOWED_ORIGINS = [
+const DEFAULT_ALLOWED_ORIGINS = [
   "https://mybostonclub.com",
   "http://localhost:3000",
   "http://localhost:8081",
 ];
+
+const EXTRA_ALLOWED_ORIGINS = (process.env.CORS_ORIGINS || "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+const ALLOWED_ORIGINS = Array.from(
+  new Set([...DEFAULT_ALLOWED_ORIGINS, ...EXTRA_ALLOWED_ORIGINS])
+);
 
 const app = express();
 app.set("trust proxy", 1);

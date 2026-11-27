@@ -7,10 +7,13 @@ import api from './api';
 // Usamos require dinámico para evitar que el bundle falle al cargar.
 let Notifications: any = null;
 
+const isExpoGo = () =>
+  Constants.executionEnvironment === 'storeClient' || Constants.appOwnership === 'expo';
+
 const getNotifications = () => {
   if (Platform.OS === 'web') return null;
   if (Notifications) return Notifications;
-  if (Constants.appOwnership === 'expo') return null;
+  if (isExpoGo()) return null;
   
   try {
     Notifications = require('expo-notifications');
@@ -45,8 +48,8 @@ export const useLastNotificationResponse = () => {
 export const DEFAULT_ACTION_IDENTIFIER = 'expo.modules.notifications.actions.DEFAULT';
 
 export const registerForPushNotificationsAsync = async () => {
-  if (Constants.appOwnership === 'expo') {
-    console.log('Push Notifications: Saltando registro en Expo Go (No soportado en SDK 53)');
+  if (isExpoGo()) {
+    console.log('Push Notifications: Saltando registro en Expo Go');
     return null;
   }
 
@@ -55,12 +58,16 @@ export const registerForPushNotificationsAsync = async () => {
 
   let token;
   if (Platform.OS === 'android') {
-    await Notify.setNotificationChannelAsync('default', {
-      name: 'default',
-      importance: Notify.AndroidImportance.MAX,
-      vibrationPattern: [0, 250, 250, 250],
-      lightColor: '#FF231F7C',
-    });
+    try {
+      await Notify.setNotificationChannelAsync('default', {
+        name: 'default',
+        importance: Notify.AndroidImportance.MAX,
+        vibrationPattern: [0, 250, 250, 250],
+        lightColor: '#FF231F7C',
+      });
+    } catch (e) {
+      console.log('Error configurando canal de notificaciones:', e);
+    }
   }
 
   if (Device.isDevice) {

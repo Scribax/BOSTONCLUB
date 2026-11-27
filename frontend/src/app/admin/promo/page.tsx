@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Zap, MapPin, ArrowLeft, RotateCcw, Copy, Check, Info, Coins, Clock, ArrowRight, QrCode, User, ShieldCheck, X } from "lucide-react";
 import Link from "next/link";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, API_URL } from "@/lib/api";
 import { formatWithDots, parseSmartNumber } from "@/lib/numberFormatting";
 import LocalQRCode from "@/components/LocalQRCode";
 
@@ -473,7 +473,7 @@ export default function AdminPromoPage() {
                        src={
                          scannedUser.avatarId.startsWith('http') ? scannedUser.avatarId : 
                          scannedUser.avatarId.match(/^A[1-6]$/) ? `/avatars/${scannedUser.avatarId}.png` : 
-                         `https://mybostonclub.com${scannedUser.avatarId}`
+                         `${API_URL.replace('/api', '')}${scannedUser.avatarId}`
                        } 
                        alt="Avatar" 
                        className="w-full h-full object-cover" 

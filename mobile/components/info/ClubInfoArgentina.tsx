@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity, SafeAreaView } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { ArrowLeft, Trophy, Users, Zap, Star, ChevronRight, Target } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -41,7 +42,7 @@ export default function ClubInfoArgentina(props: ClubInfoProps) {
   const { user, theme, isEnabled, pointsRate, referralPoints, streak, multiplier, progressWidth } = props;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: NAVY }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: NAVY }} edges={['top']}>
       <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }}>
 
         {/* HERO */}

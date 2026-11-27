@@ -6,7 +6,7 @@ import api, { getAuthToken, logout } from '../../lib/api';
 import { StatusBar } from 'expo-status-bar';
 import * as Device from 'expo-device';
 import Constants from 'expo-constants';
-import { Platform, LogBox, Alert, InteractionManager } from 'react-native';
+import { Platform, LogBox, Alert } from 'react-native';
 import { initNotifications, registerForPushNotificationsAsync } from '../../lib/notificationHelper';
 import * as Haptics from 'expo-haptics';
 import { VideoPlayer } from '../../components/VideoPlayer';
@@ -72,13 +72,9 @@ const StreakBadge = ({ streak }: { streak: number }) => {
 export default function DashboardScreen() {
   const router = useRouter();
   const { theme, isEnabled, refreshTheme } = useTheme();
-  const { width: SCREEN_WIDTH } = useWindowDimensions();
-  const CAROUSEL_WIDTH = SCREEN_WIDTH - 48; // SCREEN_WIDTH minus px-6 (24px * 2)
   const [user, setUser] = useState<UserData | null>(null);
   const [banners, setBanners] = useState<BannerEvent[]>([]);
   const [promoBanners, setPromoBanners] = useState<BannerEvent[]>([]);
-  const [currentBannerIdx, setCurrentBannerIdx] = useState(0);
-  const [currentPromoIdx, setCurrentPromoIdx] = useState(0);
   const [settings, setSettings] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -92,19 +88,6 @@ export default function DashboardScreen() {
 
   const [currentPopup, setCurrentPopup] = useState<BannerEvent | null>(null);
   const [showPopupModal, setShowPopupModal] = useState(false);
-
-  // FIX: New Architecture requiere que estas referencias sean estables (no recreadas en cada render)
-  const onViewableItemsChangedRef = useRef(({ viewableItems }: any) => {
-    if (viewableItems.length > 0) {
-      setCurrentBannerIdx(viewableItems[0].index ?? 0);
-    }
-  });
-
-  const onPromoViewableItemsChangedRef = useRef(({ viewableItems }: any) => {
-    if (viewableItems.length > 0) {
-      setCurrentPromoIdx(viewableItems[0].index ?? 0);
-    }
-  });
 
   const hasShownPopupRef = useRef(false);
   const lastUserIdRef = useRef<string | null>(null);
@@ -235,9 +218,11 @@ export default function DashboardScreen() {
             console.error("Dashboard Init Error:", e);
           }
         };
-        const interaction = InteractionManager.runAfterInteractions(initDashboard);
+        const frameId = requestAnimationFrame(() => {
+          initDashboard();
+        });
         return () => {
-          interaction.cancel();
+          cancelAnimationFrame(frameId);
           setIsScreenFocused(false);
         };
       }

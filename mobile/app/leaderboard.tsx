@@ -1,7 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { View, Text, ScrollView, ActivityIndicator, TouchableOpacity } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Crown, ArrowLeft, Trophy } from 'lucide-react-native';
+import { Crown, ArrowLeft, Trophy, Medal } from 'lucide-react-native';
 import { StatusBar } from 'expo-status-bar';
 import api from '../lib/api';
 import { useTheme } from '../contexts/ThemeContext';
@@ -67,7 +67,9 @@ export default function LeaderboardScreen() {
             <FadeInView delay={100} className="flex-row justify-center items-end gap-x-3 mt-6 mb-8">
               {/* 2nd */}
               <View className="items-center flex-1">
-                <Text className="text-2xl mb-1">🥈</Text>
+                <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(229,231,235,0.12)', borderWidth: 1, borderColor: 'rgba(229,231,235,0.35)', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
+                  <Medal size={16} color="#E5E7EB" />
+                </View>
                 <View className="bg-white/5 border border-white/10 rounded-2xl p-3 items-center w-full" style={{ height: 90 }}>
                   <Text className="text-white font-black text-[11px]" numberOfLines={1}>{data[1]?.firstName}</Text>
                   <Text className="text-white/40 text-[9px]">{data[1]?.lastName}</Text>
@@ -76,9 +78,11 @@ export default function LeaderboardScreen() {
               </View>
               {/* 1st */}
               <View className="items-center flex-1">
-                <Text className="text-3xl mb-1">🥇</Text>
+                <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(245,196,81,0.16)', borderWidth: 1.5, borderColor: '#F5C451', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
+                  <Crown size={18} color="#F5C451" />
+                </View>
                 <View style={{ borderColor: `${theme.secondary}66`, borderWidth: 1, height: 110 }} className="bg-white/5 rounded-2xl p-3 items-center w-full justify-center">
-                  <Crown size={16} color={theme.secondary} />
+                  <Text className="text-[#F5C451] font-black text-[9px] uppercase tracking-widest">#1</Text>
                   <Text className="text-white font-black text-[11px] mt-1" numberOfLines={1}>{data[0]?.firstName}</Text>
                   <Text className="text-white/40 text-[9px]">{data[0]?.lastName}</Text>
                   <Text style={{ color: theme.secondary }} className="font-black text-xs mt-1">{data[0]?.points.toLocaleString()} pts</Text>
@@ -86,7 +90,9 @@ export default function LeaderboardScreen() {
               </View>
               {/* 3rd */}
               <View className="items-center flex-1">
-                <Text className="text-2xl mb-1">🥉</Text>
+                <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(205,127,50,0.14)', borderWidth: 1, borderColor: 'rgba(205,127,50,0.4)', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
+                  <Medal size={16} color="#CD7F32" />
+                </View>
                 <View className="bg-white/5 border border-white/10 rounded-2xl p-3 items-center w-full" style={{ height: 80 }}>
                   <Text className="text-white font-black text-[11px]" numberOfLines={1}>{data[2]?.firstName}</Text>
                   <Text className="text-white/40 text-[9px]">{data[2]?.lastName}</Text>

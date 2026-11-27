@@ -441,7 +441,7 @@ export default function DashboardArgentina({
                     <LinearGradient
                       colors={[NAVY_MID, 'transparent']}
                       start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }}
-                      style={{ position: 'absolute', inset: 0 }}
+                      style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
                     />
                   </View>
                 </TouchableOpacity>
@@ -463,7 +463,7 @@ export default function DashboardArgentina({
             </TouchableOpacity>
             {currentPopup?.mediaType === 'VIDEO' ? (
               <View style={{ width: '100%', height: 460 }}>
-                <VideoPlayer uri={resolveImageUrl(currentPopup.videoUrl) || ''} />
+                <VideoPlayer uri={resolveImageUrl(currentPopup.videoUrl) || ''} paused={!isScreenFocused} />
               </View>
             ) : (
               <Image source={{ uri: resolveImageUrl(currentPopup?.imageUrl) || '' }} style={{ width: '100%', height: 460 }} resizeMode="cover" />

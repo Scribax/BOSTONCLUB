@@ -45,7 +45,7 @@ export default function ScannerHalloween(props: ScannerProps) {
         {status === 'idle' && (
           <View className="flex-1 absolute inset-0 z-0">
              <CameraView 
-               style={StyleSheet.absoluteFillObject}
+               style={StyleSheet.absoluteFill}
                onBarcodeScanned={scanned ? undefined : handleBarcodeScanned}
                barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
              />

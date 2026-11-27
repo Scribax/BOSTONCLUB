@@ -21,7 +21,7 @@ export default function LoginDefault(props: LoginProps) {
       {videoUrl && (
         <VideoPlayer
           uri={resolveVideoUrl(videoUrl) || ''}
-          style={StyleSheet.absoluteFillObject}
+          style={StyleSheet.absoluteFill}
         />
       )}
 

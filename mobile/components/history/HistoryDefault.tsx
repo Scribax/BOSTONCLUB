@@ -37,18 +37,18 @@ export default function HistoryDefault(props: HistoryProps) {
         </View>
 
         <View className="flex-row gap-3">
-          <LinearGradient colors={['#111', '#080808']} className="flex-1 p-4 rounded-3xl border border-white/5">
+          <LinearGradient colors={['#111', '#080808']} style={{ flex: 1, padding: 16, borderRadius: 24, borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)' }}>
             <Text className="text-white/30 text-[8px] font-black uppercase tracking-widest mb-1">Total Ganado</Text>
             <View className="flex-row items-baseline">
               <Text className="text-white text-2xl font-black italic">{stats.total}</Text>
               <Text style={{ color: theme.secondary }} className="text-[8px] font-black ml-1">PTS</Text>
             </View>
           </LinearGradient>
-          <LinearGradient colors={['#111', '#080808']} className="flex-1 p-4 rounded-3xl border border-white/5">
+          <LinearGradient colors={['#111', '#080808']} style={{ flex: 1, padding: 16, borderRadius: 24, borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)' }}>
             <Text className="text-white/30 text-[8px] font-black uppercase tracking-widest mb-1">Mejor Mes</Text>
-            <View className="flex-row items-baseline">
+            <View className="flex-row items-center gap-1.5">
               <Text className="text-white text-lg font-black italic">{stats.bestMonth.slice(0, 7)}</Text>
-              <Text style={{ color: theme.primary }} className="text-[8px] font-black ml-1">🔥</Text>
+              <Flame size={13} color={theme.primary} fill={theme.primary} />
             </View>
           </LinearGradient>
         </View>

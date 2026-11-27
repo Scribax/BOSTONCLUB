@@ -9,8 +9,8 @@ declare module 'axios' {
   }
 }
 
-// USAR TU VPS PARA PRODUCCIÓN (CON SSL)
-const API_URL = 'https://mybostonclub.com/api';
+// USAR TU VPS PARA PRODUCCIÓN (CON SSL), O SOBRESCRIBIR EN LOCAL CON EXPO_PUBLIC_API_URL
+const API_URL = process.env.EXPO_PUBLIC_API_URL || 'https://mybostonclub.com/api';
 
 export const getAuthToken = async () => {
   return await SecureStore.getItemAsync('boston_club_token');

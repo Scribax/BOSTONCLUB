@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator, StyleSheet, Modal, ScrollView } from 'react-native';
 import { CameraView } from 'expo-camera';
-import { ArrowLeft, ScanLine, CheckCircle2, XCircle, HelpCircle } from 'lucide-react-native';
+import { ArrowLeft, ScanLine, CheckCircle2, XCircle, HelpCircle, Zap } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { useTheme } from '../../contexts/ThemeContext';
 import { ScannerProps } from './types';
@@ -44,7 +44,7 @@ export default function ScannerDefault(props: ScannerProps) {
         {status === 'idle' && (
           <View className="flex-1 absolute inset-0 z-0">
              <CameraView 
-               style={StyleSheet.absoluteFillObject}
+               style={StyleSheet.absoluteFill}
                onBarcodeScanned={scanned ? undefined : handleBarcodeScanned}
                barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
              />
@@ -55,9 +55,10 @@ export default function ScannerDefault(props: ScannerProps) {
                    <View className="absolute -bottom-4 -left-4 w-8 h-8 border-b-4 border-l-4 border-boston-gold rounded-bl-[20px]" />
                    <View className="absolute -bottom-4 -right-4 w-8 h-8 border-b-4 border-r-4 border-boston-gold rounded-br-[20px]" />
                 </View>
-                <View className={`px-6 py-3 rounded-full mt-10 border ${isHappyHour ? 'bg-[#D4AF37]/20 border-[#D4AF37]' : 'bg-black/60 border-white/10'}`}>
+                <View className={`px-6 py-3 rounded-full mt-10 border flex-row items-center gap-2 ${isHappyHour ? 'bg-[#D4AF37]/20 border-[#D4AF37]' : 'bg-black/60 border-white/10'}`}>
+                  {isHappyHour && <Zap size={12} color="#F5C451" fill="#F5C451" />}
                   <Text style={{ color: isHappyHour ? '#FFF' : theme.secondary }} className="font-bold uppercase text-[10px] tracking-widest text-center">
-                    {isHappyHour ? '⭐ MODO HAPPY HOUR: PUNTOS x2 ⭐' : 'Enfoque el código QR'}
+                    {isHappyHour ? 'MODO HAPPY HOUR: PUNTOS x2' : 'Enfoque el código QR'}
                   </Text>
                 </View>
                 <Text className="text-white/80 text-[11px] text-center mt-6 uppercase font-black tracking-[0.2em] px-10 leading-5">

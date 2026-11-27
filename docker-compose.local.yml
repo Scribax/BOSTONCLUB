@@ -1,0 +1,178 @@
+name: bostonclub-local
+
+# Stack local tipo produccion, completamente aislado de la DB/R2/SMTP/MP reales.
+# Puerto 8080 de Windows esta ocupado (nginx vpn-casa), por eso backend se expone en 8082.
+services:
+  db:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_local
+      POSTGRES_DB: bostonclub_local
+    volumes:
+      - postgres_local_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d bostonclub_local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "8025:8025"
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+
+  backend:
+    build:
+      context: ./backend
+    ports:
+      - "8082:8080"
+    volumes:
+      - uploads_local_data:/app/uploads
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    environment:
+      NODE_ENV: production
+      PORT: "8080"
+      DATABASE_URL: postgresql://postgres:postgres_local@db:5432/bostonclub_local?schema=public
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      JWT_SECRET: boston_club_local_dev_jwt_secret_not_for_prod
+      CORS_ORIGINS: ${LOCAL_CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,http://localhost:8081,http://127.0.0.1:8081}
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_SECURE: "false"
+      SMTP_USER: no-reply@bostonclub.local
+      SMTP_PASS: localdev
+      ALLOW_LOCAL_STORAGE_FALLBACK: "true"
+      MP_PUBLIC_KEY: ""
+      MP_ACCESS_TOKEN: ""
+      MP_WEBHOOK_SECRET: ""
+      R2_ACCOUNT_ID: ""
+      R2_ACCESS_KEY_ID: ""
+      R2_SECRET_ACCESS_KEY: ""
+      R2_BUCKET_NAME: ""
+      R2_PUBLIC_URL: ""
+      SENTRY_DSN: ""
+
+  worker:
+    build:
+      context: ./backend
+    command: npm run start:worker
+    volumes:
+      - uploads_local_data:/app/uploads
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://postgres:postgres_local@db:5432/bostonclub_local?schema=public
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      JWT_SECRET: boston_club_local_dev_jwt_secret_not_for_prod
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_SECURE: "false"
+      SMTP_USER: no-reply@bostonclub.local
+      SMTP_PASS: localdev
+      ALLOW_LOCAL_STORAGE_FALLBACK: "true"
+      MP_PUBLIC_KEY: ""
+      MP_ACCESS_TOKEN: ""
+      MP_WEBHOOK_SECRET: ""
+      R2_ACCOUNT_ID: ""
+      R2_ACCESS_KEY_ID: ""
+      R2_SECRET_ACCESS_KEY: ""
+      R2_BUCKET_NAME: ""
+      R2_PUBLIC_URL: ""
+      SENTRY_DSN: ""
+
+  scheduler:
+    build:
+      context: ./backend
+    command: npm run start:scheduler
+    volumes:
+      - uploads_local_data:/app/uploads
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://postgres:postgres_local@db:5432/bostonclub_local?schema=public
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      JWT_SECRET: boston_club_local_dev_jwt_secret_not_for_prod
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_SECURE: "false"
+      SMTP_USER: no-reply@bostonclub.local
+      SMTP_PASS: localdev
+      ALLOW_LOCAL_STORAGE_FALLBACK: "true"
+      MP_PUBLIC_KEY: ""
+      MP_ACCESS_TOKEN: ""
+      MP_WEBHOOK_SECRET: ""
+      R2_ACCOUNT_ID: ""
+      R2_ACCESS_KEY_ID: ""
+      R2_SECRET_ACCESS_KEY: ""
+      R2_BUCKET_NAME: ""
+      R2_PUBLIC_URL: ""
+      SENTRY_DSN: ""
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: ${LOCAL_API_URL:-http://localhost:8082/api}
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+
+volumes:
+  postgres_local_data:
+  uploads_local_data:

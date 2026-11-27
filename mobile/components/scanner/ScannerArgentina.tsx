@@ -69,7 +69,7 @@ export default function ScannerArgentina(props: ScannerProps) {
         {status === 'idle' && (
           <View style={{ flex: 1, position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, zIndex: 0 }}>
             <CameraView
-              style={StyleSheet.absoluteFillObject}
+              style={StyleSheet.absoluteFill}
               onBarcodeScanned={scanned ? undefined : handleBarcodeScanned}
               barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
             />

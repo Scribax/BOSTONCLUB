@@ -21,7 +21,7 @@ export default function LoginHalloween(props: LoginProps) {
       {videoUrl && (
         <VideoPlayer
           uri={resolveVideoUrl(videoUrl) || ''}
-          style={StyleSheet.absoluteFillObject}
+          style={StyleSheet.absoluteFill}
         />
       )}
       

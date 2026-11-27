@@ -63,6 +63,8 @@ export const getAllEvents = async (req: Request, res: Response): Promise<void> =
   }
 };
 
+const VALID_CONTENT_TYPES = new Set(["BANNER", "EVENT", "EVENTO", "PROMO", "POPUP"]);
+
 export const createEvent = async (req: Request, res: Response): Promise<void> => {
   try {
     const { 
@@ -91,11 +93,22 @@ export const createEvent = async (req: Request, res: Response): Promise<void> =>
       secondaryMediaType,
       linkedEventId
     } = req.body;
+
+    if (typeof title !== "string" || !title.trim() || typeof description !== "string" || !description.trim()) {
+      res.status(400).json({ message: "Título y descripción son obligatorios." });
+      return;
+    }
+
+    const normalizedType = typeof type === "string" ? type.trim().toUpperCase() : "EVENT";
+    if (!VALID_CONTENT_TYPES.has(normalizedType)) {
+      res.status(400).json({ message: "Tipo de contenido inválido." });
+      return;
+    }
     
     const event = await prisma.event.create({
       data: {
-        title,
-        description,
+        title: title.trim(),
+        description: description.trim(),
         details,
         location: location || "Boston Club",
         eventDate: eventDate ? new Date(eventDate) : new Date(),
@@ -104,7 +117,7 @@ export const createEvent = async (req: Request, res: Response): Promise<void> =>
         mediaType: mediaType || "IMAGE",
         order: order ? parseInt(order.toString()) : 0,
         benefits,
-        type: type || "EVENT",
+        type: normalizedType,
         buttonText: buttonText || "RESERVAR MESA",
         externalLink,
         isActive: isActive !== undefined ? isActive : true,

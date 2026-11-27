@@ -174,7 +174,7 @@ export default function DashboardHalloween({
               {/* Spooky Gradient Overlay */}
               <LinearGradient
                 colors={['transparent', 'rgba(10,5,15,0.8)', '#0a050f']}
-                className="absolute inset-0"
+                style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
               />
 
               {/* Tarot Card Content */}
@@ -331,7 +331,7 @@ export default function DashboardHalloween({
                    </View>
                    <View className="w-1/3 h-full relative">
                       <Image source={{ uri: resolveImageUrl(item.imageUrl) || 'https://images.unsplash.com/photo-1509557965875-b88c97052f0e?q=80&w=500' }} className="w-full h-full" resizeMode="cover" />
-                      <LinearGradient colors={['#120a1a', 'transparent']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} className="absolute inset-0" />
+                      <LinearGradient colors={['#120a1a', 'transparent']} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
                    </View>
                 </TouchableOpacity>
              ))}
@@ -350,12 +350,12 @@ export default function DashboardHalloween({
             </TouchableOpacity>
             {currentPopup?.mediaType === 'VIDEO' ? (
               <View className="w-full h-[500px]">
-                <VideoPlayer uri={resolveImageUrl(currentPopup.videoUrl) || ''} />
+                <VideoPlayer uri={resolveImageUrl(currentPopup.videoUrl) || ''} paused={!isScreenFocused} />
               </View>
             ) : (
               <Image source={{ uri: resolveImageUrl(currentPopup?.imageUrl) || '' }} className="w-full h-[500px]" resizeMode="cover" />
             )}
-            <View className="p-8 items-center bg-gradient-to-t from-black to-transparent absolute bottom-0 w-full">
+            <View style={{ position: 'absolute', bottom: 0, width: '100%', padding: 32, alignItems: 'center' }}>
               <Text className="text-2xl font-black text-white italic text-center uppercase tracking-tighter mb-2 shadow-black drop-shadow-md">{currentPopup?.title}</Text>
               <Text className="text-white/80 text-center font-bold text-xs mb-6 px-4">{currentPopup?.description}</Text>
               <TouchableOpacity onPress={() => { setShowPopupModal(false); if (currentPopup?.id) router.push({ pathname: '/banner/[id]', params: { id: currentPopup.id, initialData: JSON.stringify(currentPopup) } }); }} style={{ backgroundColor: theme.primary }} className="w-full py-4 rounded-2xl">

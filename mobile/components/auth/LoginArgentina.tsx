@@ -66,16 +66,16 @@ export default function LoginArgentina(props: LoginProps) {
 
       {/* ── Background ── */}
       {videoUrl ? (
-        <VideoPlayer uri={resolveVideoUrl(videoUrl) || ''} style={StyleSheet.absoluteFillObject} />
+        <VideoPlayer uri={resolveVideoUrl(videoUrl) || ''} style={StyleSheet.absoluteFill} />
       ) : null}
 
       {/* Diagonal stripe overlay – celeste & blanco */}
       <LinearGradient
         colors={['rgba(117,170,219,0.18)', 'transparent', 'rgba(255,255,255,0.06)', 'transparent']}
         start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-        style={StyleSheet.absoluteFillObject}
+        style={StyleSheet.absoluteFill}
       />
-      <View style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(2,6,23,0.72)' }]} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(2,6,23,0.72)' }]} />
 
       {/* ── Content ── */}
       <KeyboardAvoidingView

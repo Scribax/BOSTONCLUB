@@ -29,7 +29,7 @@ const AnimatedTabIcon = ({ focused, color, iconName, label, totalTabs = 4 }: any
   const { theme } = useTheme();
   const scaleAnim = useRef(new Animated.Value(focused ? 1.05 : 1)).current;
   const translateYAnim = useRef(new Animated.Value(focused ? -4 : 0)).current;
-  const barWidth = useRef(new Animated.Value(focused ? 32 : 0)).current;
+  const barScale = useRef(new Animated.Value(focused ? 1 : 0)).current;
   const opacityAnim = useRef(new Animated.Value(focused ? 1 : 0.6)).current;
   
   const activeColor = focused ? theme.primary : 'rgba(255,255,255,0.4)';
@@ -38,7 +38,7 @@ const AnimatedTabIcon = ({ focused, color, iconName, label, totalTabs = 4 }: any
     Animated.parallel([
       Animated.spring(scaleAnim, { toValue: focused ? 1.08 : 1, friction: 8, tension: 100, useNativeDriver: true }),
       Animated.spring(translateYAnim, { toValue: focused ? -4 : 0, friction: 8, useNativeDriver: true }),
-      Animated.spring(barWidth, { toValue: focused ? 32 : 0, friction: 10, useNativeDriver: false }),
+      Animated.spring(barScale, { toValue: focused ? 1 : 0, friction: 10, useNativeDriver: true }),
       Animated.timing(opacityAnim, { toValue: focused ? 1 : 0.6, duration: 200, useNativeDriver: true }),
     ]).start();
   }, [focused]);
@@ -76,9 +76,10 @@ const AnimatedTabIcon = ({ focused, color, iconName, label, totalTabs = 4 }: any
           position: 'absolute',
           bottom: 4,
           height: 3,
+          width: 32,
           backgroundColor: theme.primary,
           borderRadius: 2,
-          width: barWidth,
+          transform: [{ scaleX: barScale }],
           shadowColor: theme.primary,
           shadowOffset: { width: 0, height: 0 },
           shadowOpacity: 0.9,
@@ -97,12 +98,14 @@ const ScanButton = ({ onPress }: any) => {
   const glowAnim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    Animated.loop(
+    const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(glowAnim, { toValue: 1.15, duration: 1500, useNativeDriver: true }),
         Animated.timing(glowAnim, { toValue: 1, duration: 1500, useNativeDriver: true }),
       ])
-    ).start();
+    );
+    loop.start();
+    return () => loop.stop();
   }, []);
 
   const handlePress = async () => {
@@ -161,6 +164,7 @@ const ScanButton = ({ onPress }: any) => {
 // Custom Tab Bar para tener control 100% absoluto sobre lo que se dibuja
 const CustomTabBar = ({ state, descriptors, navigation, isAdmin }: any) => {
   const { theme } = useTheme();
+  const router = useRouter();
   // Filtramos estrictamente las rutas que queremos mostrar según el rol
   const visibleRoutes = state.routes.filter((route: any) => {
     if (isAdmin) {
@@ -206,21 +210,25 @@ const CustomTabBar = ({ state, descriptors, navigation, isAdmin }: any) => {
                 {
                   text: "Cerrar Sesión", style: "destructive", onPress: async () => {
                     await logout();
-                    navigation.replace('login');
+                    router.replace('/login');
                   }
                 }
               ]);
               return;
             }
 
-            const event = navigation.emit({
+            const event = navigation?.emit?.({
               type: 'tabPress',
               target: route.key,
               canPreventDefault: true,
             });
 
-            if (!isFocused && !event.defaultPrevented) {
-              navigation.navigate(route.name);
+            if (!isFocused && !event?.defaultPrevented) {
+              if (navigation?.navigate) {
+                navigation.navigate(route.name);
+              } else {
+                router.navigate((route.name === 'index' ? '/(tabs)' : `/(tabs)/${route.name}`) as any);
+              }
             }
           };
 
@@ -351,13 +359,13 @@ export default function TabLayout() {
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: '#050505' } }}
       tabBar={(props) => <CustomTabBar {...props} isAdmin={isAdmin} />}
     >
-      <Tabs.Screen name="index" options={{ href: null }} />
-      <Tabs.Screen name="rewards" options={{ href: null }} />
-      <Tabs.Screen name="scanner" options={{ href: null }} />
-      <Tabs.Screen name="profile" options={{ href: null }} />
-      <Tabs.Screen name="staff-scanner" options={{ href: null }} />
-      <Tabs.Screen name="staff-history" options={{ href: null }} />
-      <Tabs.Screen name="staff-profile-placeholder" options={{ href: null }} />
+      <Tabs.Screen name="index" />
+      <Tabs.Screen name="rewards" />
+      <Tabs.Screen name="scanner" />
+      <Tabs.Screen name="profile" />
+      <Tabs.Screen name="staff-scanner" />
+      <Tabs.Screen name="staff-history" />
+      <Tabs.Screen name="staff-profile-placeholder" />
       <Tabs.Screen name="two" options={{ href: null }} />
     </Tabs>
   );

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, TouchableOpacity, Alert, ActivityIndicator, TextInput, Modal, Share, ScrollView, Image, Animated } from 'react-native';
+import { View, Text, TouchableOpacity, Alert, ActivityIndicator, TextInput, Modal, Share, ScrollView, Image, Animated, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import { LogOut, User, ShieldCheck, Mail, Edit2, X, Phone, Check, Users, Share2, Flame, Fingerprint, Crown, ChevronRight, RefreshCcw, Ticket } from 'lucide-react-native';
 import api, { logout } from '../../lib/api';
@@ -161,7 +161,7 @@ export default function ProfileDefault({
       
       progressAnim.setValue(1);
       Animated.timing(progressAnim, {
-        toValue: 0, duration: 15000, useNativeDriver: false,
+        toValue: 0, duration: 15000, useNativeDriver: true,
       }).start();
     } catch (err) {
       console.error("Error fetching member token", err);
@@ -216,7 +216,7 @@ export default function ProfileDefault({
 
           <LinearGradient
             colors={['transparent', '#050505']}
-            className="absolute inset-0 z-0"
+            style={[StyleSheet.absoluteFill, { zIndex: 0 }]}
           />
 
           <View className="z-10 items-center">
@@ -279,7 +279,7 @@ export default function ProfileDefault({
               <View className="flex-1 items-center border-r border-white/5">
                 <Text className="text-boston-gold text-xl font-black italic">{user.points || 0}</Text>
                 <Text className="text-white/40 text-[8px] font-black uppercase tracking-widest mt-1">Puntos Totales</Text>
-                {isHappyHour && <Text className="text-boston-gold font-black text-[7px] uppercase mt-1">⚡ x2 ACTIVO</Text>}
+                {isHappyHour && <Text className="text-boston-gold font-black text-[7px] uppercase mt-1">x2 ACTIVO</Text>}
               </View>
               <View className="flex-1 items-center border-r border-white/5">
                 <View className="flex-row items-center">
@@ -307,7 +307,7 @@ export default function ProfileDefault({
                 colors={['#D4AF37', '#8A6D3B']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
-                className="absolute inset-0 opacity-[0.08]"
+                style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.08 }}
               />
               <View className="p-8">
                 <View className="flex-row items-center justify-between mb-4">
@@ -644,16 +644,15 @@ export default function ProfileDefault({
                     color="black"
                     backgroundColor="white"
                   />
-                  {/* Barra de progreso animada */}
+                  {/* Barra de progreso animada (scaleX for useNativeDriver: true) */}
                   <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 6, backgroundColor: '#f0f0f0' }}>
                     <Animated.View 
                       style={{ 
                         height: '100%', 
                         backgroundColor: '#D4AF37',
-                        width: progressAnim.interpolate({
-                          inputRange: [0, 1],
-                          outputRange: ['0%', '100%']
-                        })
+                        width: '100%',
+                        transformOrigin: 'left',
+                        transform: [{ scaleX: progressAnim }],
                       }} 
                     />
                   </View>

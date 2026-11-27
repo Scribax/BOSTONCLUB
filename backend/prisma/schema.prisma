@@ -45,6 +45,7 @@ model User {
   redemptions             Redemption[]     @relation("UserRedemptions")
   scannedRedemptions      Redemption[]     @relation("StaffRedemptions")
   visits                  Visit[]
+  rouletteSpins           RouletteSpin[]
 }
 
 model PointHistory {
@@ -77,9 +78,10 @@ model Reward {
 model Redemption {
   id        String    @id @default(uuid())
   userId    String
-  rewardId  String?
+  rewardId     String?
   eventId      String?
   vipBenefitId String?
+  customTitle  String?
   status       String      @default("PENDING")
   qrToken      String?     @unique
   expiresAt    DateTime?
@@ -199,6 +201,8 @@ model ClubSettings {
   pointsPerPeso      Float    @default(1.0)
   mpAccessToken      String?
   mpPublicKey        String?
+  rouletteEnabled    Boolean  @default(true)
+  rouletteCooldownDays Int    @default(7)
   updatedAt          DateTime @updatedAt
 }
 
@@ -232,4 +236,32 @@ model FeatureFlag {
   description String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+}
+
+model RoulettePrize {
+  id           String         @id @default(uuid())
+  label        String
+  type         String         @default("POINTS") // POINTS, REWARD, NONE
+  pointsValue  Int            @default(0)
+  rewardTitle  String?
+  weight       Int            @default(10)
+  isActive     Boolean        @default(true)
+  order        Int            @default(0)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  spins        RouletteSpin[]
+}
+
+model RouletteSpin {
+  id            String        @id @default(uuid())
+  userId        String
+  prizeId       String
+  prizeLabel    String
+  pointsAwarded Int           @default(0)
+  redemptionId  String?
+  createdAt     DateTime      @default(now())
+  user          User          @relation(fields: [userId], references: [id])
+  prize         RoulettePrize @relation(fields: [prizeId], references: [id])
+
+  @@index([userId])
 }
