@@ -42,3 +42,4 @@ backend/prisma/dev.db-journal
 
 # Local docs (no subir al repo)
 scripts/vps-manual.html
+.dual-graph/

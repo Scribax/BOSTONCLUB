@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 import { Mail, Lock, Skull, Ghost, ArrowRight, User as UserIcon, Phone, Eye, EyeOff, Flame, Moon, Sparkles } from 'lucide-react-native';
 import { StatusBar } from 'expo-status-bar';
 import { VideoPlayer } from '../../components/VideoPlayer';
@@ -30,7 +30,8 @@ export default function LoginHalloween(props: LoginProps) {
       <View style={{ backgroundColor: '#6b21a8' }} className="absolute bottom-0 left-0 w-80 h-80 opacity-[0.15] rounded-full blur-[100px]" />
       <View className="absolute inset-0 bg-black/75" />
 
-      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }} className="px-6 py-12" showsVerticalScrollIndicator={false}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingTop: 80 }} className="px-6 py-12" showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         {/* Header */}
         <View className="items-center mb-10 z-10">
           <View style={{ borderColor: `${theme.primary}4D` }} className="w-24 h-24 bg-[#0d0714] rounded-3xl items-center justify-center shadow-2xl border-2 mb-6">
@@ -203,6 +204,7 @@ export default function LoginHalloween(props: LoginProps) {
            </View>
         </View>
       </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 }

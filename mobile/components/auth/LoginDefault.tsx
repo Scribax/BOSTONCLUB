@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator, StyleSheet, Linking } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, ActivityIndicator, StyleSheet, Linking, KeyboardAvoidingView, Platform } from 'react-native';
 import { Mail, Lock, Crown, ArrowRight, User as UserIcon, Phone, Eye, EyeOff } from 'lucide-react-native';
 import { StatusBar } from 'expo-status-bar';
 import { VideoPlayer } from '../../components/VideoPlayer';
@@ -17,19 +17,20 @@ export default function LoginDefault(props: LoginProps) {
   return (
     <View className="flex-1 bg-[#050505]">
       <StatusBar style="light" />
-      
+
       {videoUrl && (
         <VideoPlayer
           uri={resolveVideoUrl(videoUrl) || ''}
           style={StyleSheet.absoluteFillObject}
         />
       )}
-      
+
       <View style={{ backgroundColor: theme.primary }} className="absolute top-0 right-0 w-64 h-64 opacity-[0.1] rounded-full blur-[80px]" />
       <View style={{ backgroundColor: theme.secondary }} className="absolute bottom-0 left-0 w-64 h-64 opacity-[0.1] rounded-full blur-[80px]" />
       <View className="absolute inset-0 bg-black/60" />
 
-      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }} className="px-6 py-12" showsVerticalScrollIndicator={false}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingTop: 80 }} className="px-6 py-12" showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         <View className="items-center mb-10 z-10">
           <View style={{ borderColor: `${theme.secondary}33` }} className="w-20 h-20 bg-[#111] rounded-2xl items-center justify-center shadow-xl border border-white/5 mb-4">
             <Crown size={40} color={theme.secondary} />
@@ -198,6 +199,7 @@ export default function LoginDefault(props: LoginProps) {
           Powered by Boston Technology &copy; 2026
         </Text>
       </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 }

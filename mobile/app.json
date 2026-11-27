@@ -20,7 +20,8 @@
       "infoPlist": {
         "NSFaceIDUsageDescription": "Permitir el acceso a FaceID para asegurar tu entrada al club de forma segura y privada.",
         "NSCameraUsageDescription": "Boston Club necesita acceso a la cámara para escanear códigos QR y acreditar puntos.",
-        "NSUserNotificationsUsageDescription": "Recibí notificaciones de puntos acreditados, eventos y beneficios exclusivos."
+        "NSUserNotificationsUsageDescription": "Recibí notificaciones de puntos acreditados, eventos y beneficios exclusivos.",
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
@@ -35,7 +36,9 @@
       "predictiveBackGestureEnabled": false,
       "permissions": [
         "android.permission.USE_BIOMETRIC",
-        "android.permission.USE_FINGERPRINT"
+        "android.permission.USE_FINGERPRINT",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
       ]
     },
     "web": {

@@ -83,7 +83,7 @@ export default function LoginArgentina(props: LoginProps) {
         style={{ flex: 1 }}
       >
         <ScrollView
-          contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 56 }}
+          contentContainerStyle={{ flexGrow: 1, paddingTop: 80, paddingHorizontal: 24, paddingVertical: 56 }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
