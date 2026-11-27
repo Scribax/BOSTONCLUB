@@ -18,6 +18,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       router.replace("/");
       return;
     }
+    if (authorized && role) {
+      if (role === "STAFF" && pathname !== "/admin/scan") {
+        router.replace("/admin/scan");
+      }
+      return;
+    }
     apiFetch("/auth/me")
       .then((data) => {
         if (data?.role === "ADMIN" || data?.role === "STAFF") {
@@ -31,7 +37,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         }
       })
       .catch(() => router.replace("/"));
-  }, [pathname, router]);
+  }, [pathname, router, authorized, role]);
 
   if (!authorized) {
     return (

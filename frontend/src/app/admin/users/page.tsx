@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Search, Award, ArrowUpDown, Trash2, Ban, CheckCircle2, Crown, MessageCircle, Download, CheckSquare, History, Clock, Ticket, Star, X } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { motion, AnimatePresence } from "framer-motion";
@@ -146,7 +146,8 @@ export default function AdminUsersPage() {
     if (!confirm(`¿Estás seguro de eliminar a ${user.firstName} ${user.lastName}? Esta acción es irreversible.`)) return;
     try {
       await apiFetch(`/users/${user.id}`, { method: "DELETE" });
-      setUsers(users.filter(u => u.id !== user.id));
+      setUsers(prev => prev.filter(u => u.id !== user.id));
+      setSelectedIds(prev => prev.filter(id => id !== user.id));
     } catch (err) {
       alert("Error al eliminar usuario");
     }
@@ -227,7 +228,7 @@ export default function AdminUsersPage() {
     XLSX.writeFile(wb, fileName);
   };
 
-  const filteredUsers = users.filter(u => {
+  const filteredUsers = useMemo(() => users.filter(u => {
     const age = calculateAge(u.birthDate);
     if (ageFilter === "ALL") return true;
     if (ageFilter === "UNKNOWN") return age === null;
@@ -237,7 +238,7 @@ export default function AdminUsersPage() {
     if (ageFilter === "26_35") return age >= 26 && age <= 35;
     if (ageFilter === "OVER_35") return age > 35;
     return true;
-  });
+  }), [users, ageFilter]);
 
   return (
     <div className="space-y-6">

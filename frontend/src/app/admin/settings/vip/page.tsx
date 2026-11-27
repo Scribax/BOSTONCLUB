@@ -98,13 +98,21 @@ export default function VipSettingsPage() {
   };
 
   const handleSave = async () => {
+    const g = Number(settings.goldThreshold);
+    const p = Number(settings.platinumThreshold);
+    const d = Number(settings.diamondThreshold);
+    const s = Number(settings.superVipThreshold);
+    if (!(g > 0 && g < p && p < d && d < s)) {
+      alert("Los umbrales deben ser estrictamente crecientes: Oro < Platino < Diamante < Súper VIP.");
+      return;
+    }
     setSaving(true);
     try {
       await apiFetch("/settings", {
         method: "POST",
         body: JSON.stringify(settings)
       });
-      alert("¡Ajustes de Niveles guardados con éxito! 🎉");
+      alert("Ajustes de Niveles guardados con éxito.");
     } catch (err) {
       alert("Error al guardar los ajustes");
     } finally {
