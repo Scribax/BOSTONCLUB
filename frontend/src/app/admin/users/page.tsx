@@ -153,8 +153,10 @@ export default function AdminUsersPage() {
   };
 
   const handleAdjustPoints = async () => {
-    const delta = parseInt(pointsDelta);
-    if (!selectedUser || !delta || isNaN(delta)) return;
+    const delta = parseInt(pointsDelta, 10);
+    if (!selectedUser || isNaN(delta)) return;
+    if (pointMode === "increment" && delta === 0) return;
+    if (pointMode === "set" && delta < 0) return;
     setIsAdjusting(true);
     try {
       const data = await apiFetch(`/users/${selectedUser.id}/points`, {

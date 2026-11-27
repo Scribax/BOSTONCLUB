@@ -35,10 +35,19 @@ export default function HistoryPage() {
   const getSourceIcon = (source: string, amount: number) => {
     if (amount < 0) return <ShoppingBag className="w-5 h-5 text-boston-red-glow" />;
     switch (source) {
-      case "PURCHASE": return <CreditCard className="w-5 h-5 text-boston-gold" />;
-      case "QR_CHECKIN": return <Sparkles className="w-5 h-5 text-boston-gold" />;
-      case "BIRTHDAY": return <Gift className="w-5 h-5 text-boston-gold" />;
-      default: return <History className="w-5 h-5 text-white/50" />;
+      case "COMPRA_POSNET":
+      case "CARNET_DIGITAL":
+      case "PURCHASE":
+        return <CreditCard className="w-5 h-5 text-boston-gold" />;
+      case "DAILY_CHECKIN":
+      case "QR_CHECKIN":
+      case "PROMO":
+      case "REFERIDO":
+        return <Sparkles className="w-5 h-5 text-boston-gold" />;
+      case "BIRTHDAY":
+        return <Gift className="w-5 h-5 text-boston-gold" />;
+      default:
+        return <History className="w-5 h-5 text-white/50" />;
     }
   };
 

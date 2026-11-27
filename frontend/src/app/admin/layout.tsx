@@ -10,23 +10,28 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const pathname = usePathname();
   const router = useRouter();
   const [authorized, setAuthorized] = useState(false);
+  const [role, setRole] = useState<"ADMIN" | "STAFF" | null>(null);
 
   useEffect(() => {
     const token = typeof window !== "undefined" ? localStorage.getItem("boston_club_token") : null;
     if (!token) {
-      router.replace("/login");
+      router.replace("/");
       return;
     }
     apiFetch("/auth/me")
       .then((data) => {
         if (data?.role === "ADMIN" || data?.role === "STAFF") {
+          setRole(data.role);
           setAuthorized(true);
+          if (data.role === "STAFF" && pathname !== "/admin/scan") {
+            router.replace("/admin/scan");
+          }
         } else {
           router.replace("/");
         }
       })
-      .catch(() => router.replace("/login"));
-  }, []);
+      .catch(() => router.replace("/"));
+  }, [pathname, router]);
 
   if (!authorized) {
     return (
@@ -60,70 +65,72 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </div>
 
       {/* Desktop Sidebar / Mobile Bottom Nav */}
-      <nav className="fixed md:sticky bottom-0 md:top-0 w-full md:w-72 bg-[#0c0c0c] md:h-screen border-t md:border-t-0 md:border-r border-white/10 z-50 flex md:flex-col justify-around md:justify-start p-2 md:p-8 pb-6 md:pb-8 shadow-xl shadow-black">
+      <nav className="fixed md:sticky bottom-0 md:top-0 w-full md:w-72 bg-[#0c0c0c] md:h-screen border-t md:border-t-0 md:border-r border-white/10 z-50 flex md:flex-col justify-start gap-1 md:gap-0 overflow-x-auto md:overflow-y-auto p-2 md:p-8 pb-6 md:pb-8 shadow-xl shadow-black">
         <div className="hidden md:flex items-center gap-3 mb-10">
           <ShieldCheck className="w-8 h-8 text-boston-red-glow" />
            <span className="text-white font-black tracking-widest text-xl">ADMIN PANEL</span>
         </div>
 
-        <Link href="/admin" className="flex flex-col md:flex-row items-center gap-2 md:gap-4 p-3 md:px-4 md:py-3 rounded-xl hover:bg-white/5 transition-colors text-white/70 hover:text-white">
-           <LayoutDashboard className="w-5 h-5" />
-           <span className="text-[10px] md:text-sm font-bold uppercase tracking-wider">Dashboard</span>
-        </Link>
-        
-        <Link href="/admin/users" className="flex flex-col md:flex-row items-center gap-2 md:gap-4 p-3 md:px-4 md:py-3 rounded-xl hover:bg-white/5 transition-colors text-white/70 hover:text-white">
-           <Users className="w-5 h-5" />
-           <span className="text-[10px] md:text-sm font-bold uppercase tracking-wider">Usuarios</span>
-        </Link>
+        {role === "ADMIN" && (
+          <>
+            <Link href="/admin" className="shrink-0 flex flex-col md:flex-row items-center gap-2 md:gap-4 p-3 md:px-4 md:py-3 rounded-xl hover:bg-white/5 transition-colors text-white/70 hover:text-white">
+               <LayoutDashboard className="w-5 h-5" />
+               <span className="text-[10px] md:text-sm font-bold uppercase tracking-wider">Dashboard</span>
+            </Link>
+            
+            <Link href="/admin/users" className="shrink-0 flex flex-col md:flex-row items-center gap-2 md:gap-4 p-3 md:px-4 md:py-3 rounded-xl hover:bg-white/5 transition-colors text-white/70 hover:text-white">
+               <Users className="w-5 h-5" />
+               <span className="text-[10px] md:text-sm font-bold uppercase tracking-wider">Usuarios</span>
+            </Link>
 
-        <Link href="/admin/avatars" className="flex flex-col md:flex-row items-center gap-2 md:gap-4 p-3 md:px-4 md:py-3 rounded-xl hover:bg-white/5 transition-colors text-white/70 hover:text-white">
-           <Smile className="w-5 h-5 text-boston-gold" />
-           <span className="text-[10px] md:text-sm font-bold uppercase tracking-wider">Avatares</span>
-        </Link>
-        
-        <Link href="/admin/content" className="flex flex-col md:flex-row items-center gap-2 md:gap-4 p-3 md:px-4 md:py-3 rounded-xl hover:bg-white/5 transition-colors text-white/70 hover:text-white">
-           <Smartphone className="w-5 h-5 text-boston-gold" />
-           <span className="text-[10px] md:text-sm font-bold uppercase tracking-wider">Gestión de Inicio</span>
-        </Link>
+            <Link href="/admin/avatars" className="shrink-0 flex flex-col md:flex-row items-center gap-2 md:gap-4 p-3 md:px-4 md:py-3 rounded-xl hover:bg-white/5 transition-colors text-white/70 hover:text-white">
+               <Smile className="w-5 h-5 text-boston-gold" />
+               <span className="text-[10px] md:text-sm font-bold uppercase tracking-wider">Avatares</span>
+            </Link>
+            
+            <Link href="/admin/content" className="shrink-0 flex flex-col md:flex-row items-center gap-2 md:gap-4 p-3 md:px-4 md:py-3 rounded-xl hover:bg-white/5 transition-colors text-white/70 hover:text-white">
+               <Smartphone className="w-5 h-5 text-boston-gold" />
+               <span className="text-[10px] md:text-sm font-bold uppercase tracking-wider">Gestión de Inicio</span>
+            </Link>
 
-        <Link href="/admin/rewards" className="flex flex-col md:flex-row items-center gap-2 md:gap-4 p-3 md:px-4 md:py-3 rounded-xl hover:bg-white/5 transition-colors text-white/70 hover:text-white">
-           <Gift className="w-5 h-5" />
-           <span className="text-[10px] md:text-sm font-bold uppercase tracking-wider">Gestión Premios</span>
-        </Link>
+            <Link href="/admin/rewards" className="shrink-0 flex flex-col md:flex-row items-center gap-2 md:gap-4 p-3 md:px-4 md:py-3 rounded-xl hover:bg-white/5 transition-colors text-white/70 hover:text-white">
+               <Gift className="w-5 h-5" />
+               <span className="text-[10px] md:text-sm font-bold uppercase tracking-wider">Gestión Premios</span>
+            </Link>
 
-        <Link href="/admin/promo" className="flex flex-col md:flex-row items-center gap-2 md:gap-4 p-3 md:px-4 md:py-3 rounded-xl hover:bg-white/5 transition-colors text-white/70 hover:text-white">
-           <Zap className="w-5 h-5 text-boston-red-glow" />
-           <span className="text-[10px] md:text-sm font-bold uppercase tracking-wider">Regalos QR</span>
-        </Link>
+            <Link href="/admin/promo" className="shrink-0 flex flex-col md:flex-row items-center gap-2 md:gap-4 p-3 md:px-4 md:py-3 rounded-xl hover:bg-white/5 transition-colors text-white/70 hover:text-white">
+               <Zap className="w-5 h-5 text-boston-red-glow" />
+               <span className="text-[10px] md:text-sm font-bold uppercase tracking-wider">Regalos QR</span>
+            </Link>
 
+            <Link href="/admin/display" className="shrink-0 flex flex-col md:flex-row items-center gap-2 md:gap-4 p-3 md:px-4 md:py-3 rounded-xl hover:bg-white/5 transition-colors text-white/70 hover:text-white">
+               <Monitor className="w-5 h-5 text-boston-gold" />
+               <span className="text-[10px] md:text-sm font-bold uppercase tracking-wider">Modo Pantalla</span>
+            </Link>
 
+            <Link href="/admin/settings/vip" className="shrink-0 flex flex-col md:flex-row items-center gap-2 md:gap-4 p-3 md:px-4 md:py-3 rounded-xl hover:bg-white/5 transition-colors text-white/70 hover:text-white">
+               <Settings className="w-5 h-5 text-white/40" />
+               <span className="text-[10px] md:text-sm font-bold uppercase tracking-wider">Ajustes VIP</span>
+            </Link>
 
-        <Link href="/admin/display" className="flex flex-col md:flex-row items-center gap-2 md:gap-4 p-3 md:px-4 md:py-3 rounded-xl hover:bg-white/5 transition-colors text-white/70 hover:text-white">
-           <Monitor className="w-5 h-5 text-boston-gold" />
-           <span className="text-[10px] md:text-sm font-bold uppercase tracking-wider">Modo Pantalla</span>
-        </Link>
+            <Link href="/admin/settings/flags" className="shrink-0 flex flex-col md:flex-row items-center gap-2 md:gap-4 p-3 md:px-4 md:py-3 rounded-xl hover:bg-white/5 transition-colors text-white/70 hover:text-white">
+               <ToggleLeft className="w-5 h-5 text-boston-red-glow" />
+               <span className="text-[10px] md:text-sm font-bold uppercase tracking-wider">Feature Flags</span>
+            </Link>
 
-        <Link href="/admin/settings/vip" className="flex flex-col md:flex-row items-center gap-2 md:gap-4 p-3 md:px-4 md:py-3 rounded-xl hover:bg-white/5 transition-colors text-white/70 hover:text-white">
-           <Settings className="w-5 h-5 text-white/40" />
-           <span className="text-[10px] md:text-sm font-bold uppercase tracking-wider">Ajustes VIP</span>
-        </Link>
+            <Link href="/admin/settings/puntos" className="shrink-0 flex flex-col md:flex-row items-center gap-2 md:gap-4 p-3 md:px-4 md:py-3 rounded-xl hover:bg-white/5 transition-colors text-white/70 hover:text-white">
+               <Coins className="w-5 h-5 text-boston-gold" />
+               <span className="text-[10px] md:text-sm font-bold uppercase tracking-wider">Config. Puntos</span>
+            </Link>
 
-        <Link href="/admin/settings/flags" className="flex flex-col md:flex-row items-center gap-2 md:gap-4 p-3 md:px-4 md:py-3 rounded-xl hover:bg-white/5 transition-colors text-white/70 hover:text-white">
-           <ToggleLeft className="w-5 h-5 text-boston-red-glow" />
-           <span className="text-[10px] md:text-sm font-bold uppercase tracking-wider">Feature Flags</span>
-        </Link>
+            <Link href="/admin/settings/mercadopago" className="shrink-0 flex flex-col md:flex-row items-center gap-2 md:gap-4 p-3 md:px-4 md:py-3 rounded-xl hover:bg-white/5 transition-colors text-white/70 hover:text-white">
+               <CreditCard className="w-5 h-5 text-boston-gold" />
+               <span className="text-[10px] md:text-sm font-bold uppercase tracking-wider">MercadoPago</span>
+            </Link>
+          </>
+        )}
 
-        <Link href="/admin/settings/puntos" className="flex flex-col md:flex-row items-center gap-2 md:gap-4 p-3 md:px-4 md:py-3 rounded-xl hover:bg-white/5 transition-colors text-white/70 hover:text-white">
-           <Coins className="w-5 h-5 text-boston-gold" />
-           <span className="text-[10px] md:text-sm font-bold uppercase tracking-wider">Config. Puntos</span>
-        </Link>
-
-        <Link href="/admin/settings/mercadopago" className="flex flex-col md:flex-row items-center gap-2 md:gap-4 p-3 md:px-4 md:py-3 rounded-xl hover:bg-white/5 transition-colors text-white/70 hover:text-white">
-           <CreditCard className="w-5 h-5 text-boston-gold" />
-           <span className="text-[10px] md:text-sm font-bold uppercase tracking-wider">MercadoPago</span>
-        </Link>
-
-        <Link href="/admin/scan" className="flex flex-col md:flex-row items-center gap-2 md:gap-4 p-3 md:px-4 md:py-3 rounded-xl bg-boston-red/20 text-boston-red-glow md:text-white/70 md:bg-transparent md:hover:bg-white/5 md:hover:text-white transition-colors relative md:mt-auto">
+        <Link href="/admin/scan" className="shrink-0 flex flex-col md:flex-row items-center gap-2 md:gap-4 p-3 md:px-4 md:py-3 rounded-xl bg-boston-red/20 text-boston-red-glow md:text-white/70 md:bg-transparent md:hover:bg-white/5 md:hover:text-white transition-colors relative md:mt-auto">
            <div className="absolute inset-0 bg-boston-red-glow blur-xl opacity-20 md:hidden" />
            <QrCode className="w-5 h-5 relative z-10" />
            <span className="text-[10px] md:text-sm font-bold uppercase tracking-wider relative z-10">Escáner QR</span>

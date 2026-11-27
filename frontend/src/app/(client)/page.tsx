@@ -34,7 +34,13 @@ export default function LoginPage() {
           body: JSON.stringify({ email: email.toLowerCase().trim(), password })
         });
         setAuthToken(data.token);
-        window.location.href = data.user?.role === "ADMIN" ? "/admin" : "/dashboard";
+        if (data.user?.role === "ADMIN") {
+          window.location.href = "/admin";
+        } else if (data.user?.role === "STAFF") {
+          window.location.href = "/admin/scan";
+        } else {
+          window.location.href = "/dashboard";
+        }
       } else {
         let formattedBirthDate = undefined;
         if (birthDate) {
@@ -69,7 +75,7 @@ export default function LoginPage() {
         if (parsed.type === "UNVERIFIED_EMAIL") {
           setPendingToken(parsed.token);
           
-          // Request new code automatically
+          // Request new code automatically (ignore rate-limit errors cleanly)
           await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8080/api"}/auth/resend-verification`, {
             method: "POST",
             headers: {
@@ -77,7 +83,7 @@ export default function LoginPage() {
               "Authorization": `Bearer ${parsed.token}`
             },
             body: JSON.stringify({ email })
-          });
+          }).catch(() => {});
           
           setIsVerifying(true);
           setLoading(false);

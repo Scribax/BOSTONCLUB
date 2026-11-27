@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Crown, Timer, Loader2, ShieldCheck, Sparkles, Maximize, ArrowLeft } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import Link from "next/link";
 import { formatWithDots } from "@/lib/numberFormatting";
+import LocalQRCode from "@/components/LocalQRCode";
 
 export default function CheckinDisplay() {
   const [activeToken, setActiveToken] = useState<any>(null);
@@ -24,7 +25,7 @@ export default function CheckinDisplay() {
   };
 
 
-  const fetchToken = async () => {
+  const fetchToken = useCallback(async () => {
     setLoading(true);
     try {
       // Cargamos los ajustes para saber si hay evento y cuántos puntos dar
@@ -51,28 +52,22 @@ export default function CheckinDisplay() {
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchToken();
   }, []);
 
   useEffect(() => {
-    if (timeLeft <= 0) {
-      fetchToken();
-      return;
-    }
-
+    fetchToken();
     const timer = setInterval(() => {
-      setTimeLeft((prev) => prev - 1);
+      setTimeLeft((prev) => {
+        if (prev <= 1) {
+          fetchToken();
+          return 60;
+        }
+        return prev - 1;
+      });
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [timeLeft]);
-
-  const qrUrl = activeToken 
-    ? `https://api.qrserver.com/v1/create-qr-code/?size=500x500&data=${activeToken.token}&color=000000&bgcolor=FFFFFF`
-    : null;
+  }, [fetchToken]);
 
   const isEvent = settings?.isEventDay;
 
@@ -155,7 +150,16 @@ export default function CheckinDisplay() {
                  Escanea Aquí
               </div>
               
-              {qrUrl && <img src={qrUrl} alt="Checkin QR" className="w-[400px] h-[400px]" />}
+              {activeToken?.token && (
+                <LocalQRCode
+                  value={activeToken.token}
+                  size={400}
+                  darkColor="#000000"
+                  lightColor="#FFFFFF"
+                  alt="Checkin QR"
+                  className="w-[400px] h-[400px]"
+                />
+              )}
               
               <div className={`absolute -bottom-6 -right-6 text-black font-black px-8 py-3 rounded-full shadow-2xl text-xl uppercase tracking-wider rotate-[5deg] flex items-center gap-2 transition-colors ${isEvent ? 'bg-white' : 'bg-boston-gold'}`}>
                  <ShieldCheck className="w-6 h-6" />

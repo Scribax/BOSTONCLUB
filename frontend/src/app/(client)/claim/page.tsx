@@ -15,13 +15,23 @@ export default function ClaimPointsPage() {
   const isStarting = useRef(false);
 
   useEffect(() => {
+    let isMounted = true;
+    let initTimer: ReturnType<typeof setTimeout> | null = null;
+
     const startScanner = async () => {
       // 1. Semáforo: Si ya está iniciando o ya hay uno, abortamos
       if (isStarting.current || (scannerRef.current && scannerRef.current.isScanning)) return;
       isStarting.current = true;
 
       // 2. Pequeño respiro para estabilizar el DOM (Vital para el reinicio móvil)
-      await new Promise(resolve => setTimeout(resolve, 300));
+      await new Promise<void>(resolve => {
+        initTimer = setTimeout(resolve, 300);
+      });
+
+      if (!isMounted) {
+        isStarting.current = false;
+        return;
+      }
 
       // 3. Limpieza absoluta del contenedor
       const container = document.getElementById("reader");
@@ -54,7 +64,9 @@ export default function ClaimPointsPage() {
     startScanner();
 
     return () => {
+      isMounted = false;
       isStarting.current = false;
+      if (initTimer) clearTimeout(initTimer);
       if (scannerRef.current && scannerRef.current.isScanning) {
         scannerRef.current.stop().catch(() => {});
       }

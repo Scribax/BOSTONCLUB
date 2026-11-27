@@ -6,6 +6,7 @@ import { Zap, MapPin, ArrowLeft, RotateCcw, Copy, Check, Info, Coins, Clock, Arr
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 import { formatWithDots, parseSmartNumber } from "@/lib/numberFormatting";
+import LocalQRCode from "@/components/LocalQRCode";
 
 export default function AdminPromoPage() {
   const [loading, setLoading] = useState(false);
@@ -55,7 +56,6 @@ export default function AdminPromoPage() {
         await apiFetch("/settings", {
           method: "POST",
           body: JSON.stringify({ 
-            ...settings,
             checkinPoints: dailyPoints,
             isEventDay,
             eventCheckinPoints: eventPoints
@@ -158,9 +158,7 @@ export default function AdminPromoPage() {
     }
   };
 
-  const qrUrl = activeToken 
-    ? `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${activeToken.token}&color=000000&bgcolor=FFFFFF`
-    : null;
+  const qrReady = Boolean(activeToken?.token);
 
   return (
     <div className="min-h-screen bg-boston-black text-white p-6 pb-24">
@@ -527,7 +525,7 @@ export default function AdminPromoPage() {
       </AnimatePresence>
 
       <AnimatePresence>
-        {activeToken && (
+        {qrReady && activeToken && (
           <motion.div 
             initial={{ opacity: 0, y: 50 }}
             animate={{ opacity: 1, y: 0 }}
@@ -536,7 +534,14 @@ export default function AdminPromoPage() {
           >
             <div className="w-full max-w-sm flex flex-col items-center">
               <div className="bg-white p-8 rounded-[3rem] shadow-[0_0_80px_rgba(255,255,255,0.1)] relative group">
-                <img src={qrUrl!} alt="Generated Promo QR" className="w-64 h-64 rounded-xl" />
+                <LocalQRCode
+                  value={activeToken.token}
+                  size={256}
+                  darkColor="#000000"
+                  lightColor="#FFFFFF"
+                  alt="Generated Promo QR"
+                  className="w-64 h-64 rounded-xl"
+                />
                 <div className="absolute -top-4 -right-4 bg-black text-boston-gold font-black px-4 py-2 rounded-full border-2 border-boston-gold shadow-xl rotate-12 scale-110">
                   {formatWithDots(activeToken.points)} PTS
                 </div>

@@ -2,10 +2,11 @@
 
 import { useSearchParams, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeft, Clock, ShieldCheck, Ticket, CheckCircle2, PartyPopper } from "lucide-react";
+import { ArrowLeft, Clock, ShieldCheck, Ticket, CheckCircle2, PartyPopper, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, Suspense } from "react";
 import { apiFetch } from "@/lib/api";
+import LocalQRCode from "@/components/LocalQRCode";
 
 function QRContent() {
   const searchParams = useSearchParams();
@@ -13,8 +14,11 @@ function QRContent() {
   const token = searchParams.get("token");
   const rewardName = searchParams.get("reward");
   
-  const [timeLeft, setTimeLeft] = useState(600);
+  const [timeLeft, setTimeLeft] = useState(900); // 15 minutes matching backend expiresAt
+  const [totpTimestamp, setTotpTimestamp] = useState(() => Date.now());
+  const [totpCountdown, setTotpCountdown] = useState(30);
   const [isCompleted, setIsCompleted] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
 
   useEffect(() => {
     if (!token) {
@@ -22,14 +26,22 @@ function QRContent() {
       return;
     }
 
-    // Cronómetro de expiración
+    if (isCompleted) return;
+
+    // Cronómetro de expiración + rotación TOTP cada 30s
     const timer = setInterval(() => {
       setTimeLeft((prev) => (prev > 0 ? prev - 1 : 0));
+      setTotpCountdown((prev) => {
+        if (prev <= 1) {
+          setTotpTimestamp(Date.now());
+          return 30;
+        }
+        return prev - 1;
+      });
     }, 1000);
 
     // SENSOR DE ESTADO (Polling): Pregunta cada 3 segundos si ya fue validado
     const statusChecker = setInterval(async () => {
-      if (isCompleted) return;
       try {
         const data = await apiFetch(`/redemptions/status/${token}`);
         if (data.status === "COMPLETED") {
@@ -48,13 +60,27 @@ function QRContent() {
     };
   }, [token, router, isCompleted]);
 
+  const handleCancel = async () => {
+    if (!token || !confirm("¿Estás seguro de cancelar este código QR?")) return;
+    setCancelling(true);
+    try {
+      await apiFetch("/redemptions/cancel", {
+        method: "POST",
+        body: JSON.stringify({ qrToken: token }),
+      });
+      router.push("/rewards");
+    } catch (err: any) {
+      alert(err?.message || "Error al cancelar el canje");
+    } finally {
+      setCancelling(false);
+    }
+  };
+
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins}:${secs.toString().padStart(2, "0")}`;
   };
-
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${token}&color=D4AF37&bgcolor=000000`;
 
   return (
     <div className="min-h-screen bg-boston-black flex flex-col p-6 overflow-hidden">
@@ -83,11 +109,16 @@ function QRContent() {
 
               <div className="bg-black p-4 rounded-3xl border border-boston-gold/20 shadow-inner relative group">
                 <div className="absolute inset-0 bg-boston-gold/10 filter blur-xl opacity-0 group-hover:opacity-100 transition-opacity" />
-                <img 
-                  src={qrUrl} 
-                  alt="Código QR de Canje" 
-                  className="w-64 h-64 relative z-10 rounded-xl"
-                />
+                {token && (
+                  <LocalQRCode
+                    value={`${token}|${totpTimestamp}`}
+                    size={256}
+                    darkColor="#D4AF37"
+                    lightColor="#000000"
+                    alt="Código QR de Canje"
+                    className="w-64 h-64 relative z-10 rounded-xl"
+                  />
+                )}
               </div>
 
               <div className="mt-8 flex flex-col items-center gap-2">
@@ -96,10 +127,19 @@ function QRContent() {
                   <span className={`font-mono font-bold text-sm ${timeLeft < 60 ? 'text-red-500 animate-pulse' : 'text-white'}`}>
                     {formatTime(timeLeft)}
                   </span>
+                  <span className="text-white/30 text-[10px] font-bold">· QR {totpCountdown}s</span>
                 </div>
                 <p className="text-white/30 text-[10px] text-center uppercase tracking-widest font-bold">
-                  Muestra este código al staff<br/> para completar tu canje
+                  Código dinámico anti-captura.<br/> Muestra este QR al staff para completar tu canje
                 </p>
+                <button
+                  onClick={handleCancel}
+                  disabled={cancelling}
+                  className="mt-2 inline-flex items-center gap-1.5 text-[10px] text-red-400/70 hover:text-red-400 uppercase tracking-widest font-bold transition-colors disabled:opacity-40"
+                >
+                  <XCircle className="w-3.5 h-3.5" />
+                  {cancelling ? "Cancelando..." : "Cancelar canje"}
+                </button>
               </div>
             </motion.div>
           ) : (
