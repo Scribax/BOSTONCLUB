@@ -43,7 +43,7 @@ type BannerEvent = {
 const StreakBadge = React.memo(({ streak }: { streak: number }) => {
   if (streak <= 0) return null;
 
-  const multiplier = streak >= 7 ? 'x2.0' : (streak >= 3 ? 'x1.5' : '');
+  const multiplier = streak >= 7 ? 'x2.0' : (streak >= 4 ? 'x1.5' : '');
 
   return (
     <FadeInView
@@ -62,9 +62,13 @@ const SOURCE_LABELS: Record<string, string> = {
   DAILY_CHECKIN: 'Check-in diario',
   CARNET_DIGITAL: 'Carnet digital',
   BIRTHDAY: 'Regalo de cumpleaños',
+  REFERIDO: 'Referido',
   REFERRAL: 'Referido',
-  ADMIN: 'Ajuste manual',
+  PROMO: 'Promo especial',
   PROMO_TOKEN: 'Promo especial',
+  CANJE_PROMO: 'Promo canjeada',
+  CANJE_VIP: 'Beneficio VIP',
+  ADMIN: 'Ajuste / Canje',
 };
 
 export default function DashboardDefault({
@@ -434,7 +438,7 @@ export default function DashboardDefault({
 
               {/* Progress Thumb - Burger Icon Style */}
               <View
-                style={{ left: `${(nextTier?.currentProgress ?? 100) - 2}%`, backgroundColor: theme.primary }}
+                style={{ left: `${Math.min(94, Math.max(0, (nextTier?.currentProgress ?? 100) - 2))}%`, backgroundColor: theme.primary }}
                 className="absolute top-[-4px] w-6 h-6 rounded-full border-2 border-[#1a1a1a] items-center justify-center shadow-xl"
               >
                 <View className="w-2.5 h-0.5 bg-white rounded-full mb-0.5" />
@@ -622,7 +626,10 @@ export default function DashboardDefault({
                 <Text className="text-white/20 font-black text-[8px] uppercase tracking-[0.4em] mb-1">Especiales de hoy</Text>
                 <Text className="text-white text-2xl font-black uppercase italic tracking-tighter">Promos Destacadas</Text>
               </View>
-              <TouchableOpacity className="flex-row items-center bg-white/5 px-4 py-2 rounded-full border border-white/10">
+              <TouchableOpacity
+                onPress={() => router.push('/events')}
+                className="flex-row items-center bg-white/5 px-4 py-2 rounded-full border border-white/10"
+              >
                 <Text className="text-boston-red font-black text-[9px] uppercase tracking-widest mr-2">Ver Todas</Text>
                 <ArrowRight size={10} color="#FF3B30" />
               </TouchableOpacity>

@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { Linking } from 'react-native';
 import { useCameraPermissions } from 'expo-camera';
 import { useRouter, useFocusEffect } from 'expo-router';
@@ -16,6 +16,7 @@ export default function ScannerScreen() {
   const [scanned, setScanned] = useState(false);
   const [currentOrderId, setCurrentOrderId] = useState<string | null>(null);
   const [showTutorial, setShowTutorial] = useState(false);
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const router = useRouter();
 
   useEffect(() => {
@@ -57,6 +58,12 @@ export default function ScannerScreen() {
       setMessage("");
       setScanned(false);
       setCurrentOrderId(null);
+      return () => {
+        if (redirectTimerRef.current) {
+          clearTimeout(redirectTimerRef.current);
+          redirectTimerRef.current = null;
+        }
+      };
     }, [])
   );
 
@@ -93,19 +100,19 @@ export default function ScannerScreen() {
       if (orderId) {
         setMessage("Vinculando pago con tu cuenta...");
         await api.post('/payments/track-pos', { orderId });
-        setStatus("success");
-        
+        setCurrentOrderId(orderId);
+        setStatus("pos_waiting");
+
         if (data.startsWith("http")) {
-          setMessage("¡Vinculado con éxito! Redirigiendo para completar el pago...");
-          setTimeout(() => {
+          setMessage("¡Vinculado con éxito! Abriendo Mercado Pago y esperando confirmación...");
+          if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
+          redirectTimerRef.current = setTimeout(() => {
             Linking.openURL(data).catch(() => {
               setStatus("error");
               setMessage("No se pudo abrir la aplicación de Mercado Pago.");
             });
-          }, 2000);
+          }, 1500);
         } else {
-          setCurrentOrderId(orderId);
-          setStatus("pos_waiting");
           setMessage("QR POSNET DETECTADO\nPor favor, termine el pago en su billetera virtual o en el POSNET.");
         }
         return;

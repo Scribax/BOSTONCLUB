@@ -1,4 +1,4 @@
-import { View, Text, ScrollView, Image, TouchableOpacity, Dimensions, Animated, Linking, ActivityIndicator, LogBox, Modal } from 'react-native';
+import { View, Text, ScrollView, Image, TouchableOpacity, Dimensions, Animated, Linking, ActivityIndicator, Alert, Share } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState, useEffect, useRef } from 'react';
 import api from '../../lib/api';
@@ -89,10 +89,19 @@ export default function BannerDetailScreen() {
         params: { token: res.data.qrToken, reward: banner.title }
       });
     } catch (err: any) {
-      alert(err.response?.data?.message || 'No se pudo generar el cupón. Verificá que esta promoción esté activa y sea canjeable.');
+      Alert.alert('Error', err.response?.data?.message || 'No se pudo generar el cupón. Verificá que esta promoción esté activa y sea canjeable.');
     } finally {
       setRedemptionLoading(false);
     }
+  };
+
+  const handleShare = async () => {
+    if (!banner) return;
+    try {
+      await Share.share({
+        message: `${banner.title}${banner.description ? ` — ${banner.description}` : ''} | Boston Club https://mybostonclub.com`,
+      });
+    } catch {}
   };
 
   if (loading) {
@@ -137,7 +146,7 @@ export default function BannerDetailScreen() {
            <Text className="text-white text-lg font-black italic tracking-tighter uppercase">
             BOSTON <Text style={{ color: theme.primary }}>CLUB</Text>
            </Text>
-           <TouchableOpacity className="w-10 h-10 bg-white/10 rounded-full items-center justify-center">
+           <TouchableOpacity onPress={handleShare} className="w-10 h-10 bg-white/10 rounded-full items-center justify-center">
               <Share2 color="white" size={18} />
            </TouchableOpacity>
         </View>

@@ -72,9 +72,11 @@ export default function ProfileScreen() {
     }, [user])
   );
 
+  const bgColor = theme.name === 'halloween' ? '#0a050f' : '#050505';
+
   if (loading && !user) {
     return (
-      <View className={`flex-1 bg-[${theme.name === 'halloween' ? '#0a050f' : '#050505'}] items-center justify-center`}>
+      <View style={{ backgroundColor: bgColor }} className="flex-1 items-center justify-center">
         <ActivityIndicator color={theme.primary} size="large" />
       </View>
     );
@@ -83,7 +85,7 @@ export default function ProfileScreen() {
   // Guard de seguridad
   if (!user) {
     return (
-      <View className={`flex-1 bg-[${theme.name === 'halloween' ? '#0a050f' : '#050505'}] items-center justify-center`}>
+      <View style={{ backgroundColor: bgColor }} className="flex-1 items-center justify-center">
         <Text className="text-white/20 uppercase font-black tracking-widest text-[10px]">Sin datos de perfil</Text>
       </View>
     );

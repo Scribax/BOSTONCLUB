@@ -6,7 +6,7 @@ import api, { getAuthToken, logout } from '../../lib/api';
 import { StatusBar } from 'expo-status-bar';
 import * as Device from 'expo-device';
 import Constants from 'expo-constants';
-import { Platform, Dimensions, LogBox, Alert, InteractionManager } from 'react-native';
+import { Platform, LogBox, Alert, InteractionManager } from 'react-native';
 import { initNotifications, registerForPushNotificationsAsync } from '../../lib/notificationHelper';
 import * as Haptics from 'expo-haptics';
 import { VideoPlayer } from '../../components/VideoPlayer';
@@ -27,12 +27,6 @@ LogBox.ignoreLogs([
 if (Platform.OS !== 'web') {
   initNotifications();
 }
-
-// FIX PERF #3: Leer Dimensions una sola vez a nivel módulo en lugar de en cada render
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
-
-// FIX PERF #4: Array estático fuera del componente → no se recrea en cada render
-const PROGRESS_TEXTURE_BARS = [...Array(20)].map((_, i) => i);
 
 
 type UserData = {
@@ -61,7 +55,7 @@ type BannerEvent = {
 const StreakBadge = ({ streak }: { streak: number }) => {
   if (streak <= 0) return null;
 
-  const multiplier = streak >= 7 ? 'x2.0' : (streak >= 3 ? 'x1.5' : '');
+  const multiplier = streak >= 7 ? 'x2.0' : (streak >= 4 ? 'x1.5' : '');
 
   return (
     <FadeInView
@@ -77,7 +71,7 @@ const StreakBadge = ({ streak }: { streak: number }) => {
 
 export default function DashboardScreen() {
   const router = useRouter();
-  const { theme, isEnabled } = useTheme();
+  const { theme, isEnabled, refreshTheme } = useTheme();
   const { width: SCREEN_WIDTH } = useWindowDimensions();
   const CAROUSEL_WIDTH = SCREEN_WIDTH - 48; // SCREEN_WIDTH minus px-6 (24px * 2)
   const [user, setUser] = useState<UserData | null>(null);
@@ -115,17 +109,18 @@ export default function DashboardScreen() {
   const hasShownPopupRef = useRef(false);
   const lastUserIdRef = useRef<string | null>(null);
 
-  const loadProfile = async () => {
+  const loadProfile = async (forceRefresh = false) => {
     try {
       setErrorStatus(null);
       const token = await getAuthToken();
       if (!token) {
         return;
       }
+      const reqConfig = forceRefresh ? { skipCache: true } : undefined;
       const [userDataRes, eventsRes, settingsRes] = await Promise.all([
-        api.get('/auth/me'),
-        api.get('/events').catch(() => ({ data: [] })),
-        api.get('/settings').catch(() => ({ data: null }))
+        api.get('/auth/me', reqConfig),
+        api.get('/events', reqConfig).catch(() => ({ data: [] })),
+        api.get('/settings', reqConfig).catch(() => ({ data: null }))
       ]);
 
       setUser(userDataRes.data);
@@ -259,10 +254,16 @@ export default function DashboardScreen() {
 
 
 
-  const onRefresh = () => {
+  const onRefresh = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setRefreshing(true);
-    loadProfile();
+    refreshTheme();
+    await Promise.all([
+      loadProfile(true),
+      fetchActiveRedemption(),
+      fetchVipBenefits(),
+      fetchRecentHistory(),
+    ]);
   };
 
   // FIX PERF #2: Memoizar el cálculo del siguiente tier → solo recalcula si cambian puntos o settings
@@ -293,7 +294,7 @@ export default function DashboardScreen() {
     if (!user || !(user as any).birthDate) return false;
     const today = new Date();
     const bd = new Date((user as any).birthDate);
-    return bd.getUTCMonth() === today.getUTCMonth() && bd.getUTCDate() === today.getUTCDate();
+    return bd.getUTCMonth() === today.getMonth() && bd.getUTCDate() === today.getDate();
   }, [(user as any)?.birthDate]);
 
   const dashboardProps = {

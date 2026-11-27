@@ -158,7 +158,8 @@ export default function VipStatusDefault(props: VipStatusProps) {
                   { name: "SÚPER VIP", pts: settings?.superVipThreshold || 100000, color: '#FF3B30' },
                 ].filter(t => {
                   const tiers = ['BRONCE', 'ORO', 'PLATINO', 'DIAMANTE', 'SÚPER VIP'];
-                  return tiers.indexOf(t.name) > tiers.indexOf(user.membershipLevel);
+                  const lvl = user?.membershipLevel === 'BRONZE' ? 'BRONCE' : (user?.membershipLevel || 'BRONCE');
+                  return tiers.indexOf(t.name) > tiers.indexOf(lvl);
                 }).map((tier, idx) => (
                   <View key={idx} className="flex-row items-center justify-between p-5 bg-white/[0.01] rounded-3xl border border-white/[0.03]">
                     <View className="flex-row items-center">

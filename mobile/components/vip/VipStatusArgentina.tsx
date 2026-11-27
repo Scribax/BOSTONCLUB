@@ -202,7 +202,8 @@ export default function VipStatusArgentina(props: VipStatusProps) {
                   { name: 'SÚPER VIP', pts: settings?.superVipThreshold || 100000, color: GOLD     },
                 ].filter(t => {
                   const tiers = ['BRONCE', 'ORO', 'PLATINO', 'DIAMANTE', 'SÚPER VIP'];
-                  return tiers.indexOf(t.name) > tiers.indexOf(user.membershipLevel);
+                  const lvl = user?.membershipLevel === 'BRONZE' ? 'BRONCE' : (user?.membershipLevel || 'BRONCE');
+                  return tiers.indexOf(t.name) > tiers.indexOf(lvl);
                 }).map((tier, idx) => (
                   <View key={idx} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 20, backgroundColor: 'rgba(255,255,255,0.02)', borderRadius: 24, borderWidth: 1, borderColor: 'rgba(255,255,255,0.05)' }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>

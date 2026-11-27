@@ -35,8 +35,9 @@ SplashScreen.preventAutoHideAsync();
 import { useTheme } from '../contexts/ThemeContext';
 
 function ThemedRootContent({ loaded, authState, isLocked, setIsLocked, handleUnlock, handleLogout, maintenanceMode }: any) {
-  const { theme } = useTheme();
+  const { theme, isEnabled } = useTheme();
   const colorScheme = useColorScheme();
+  const isMaintenance = maintenanceMode || isEnabled('maintenance_mode');
 
   if (!loaded || authState.isLoading) {
     return (
@@ -47,7 +48,7 @@ function ThemedRootContent({ loaded, authState, isLocked, setIsLocked, handleUnl
     );
   }
 
-  if (maintenanceMode) {
+  if (isMaintenance) {
     return (
       <View style={{ flex: 1, backgroundColor: '#050505', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}>
         <View style={{ width: 80, height: 80, backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 24, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', marginBottom: 32 }}>
@@ -126,14 +127,16 @@ export default function RootLayout() {
         const loggedIn = !!token;
 
         if (loggedIn) {
-          const bioEnabled = await SecureStore.getItemAsync('biometrics_enabled');
-          if (bioEnabled === 'true') {
-            setIsLocked(true);
-            const result = await LocalAuthentication.authenticateAsync({
-              promptMessage: 'Bienvenido a Boston Club',
-            });
-            if (result.success) setIsLocked(false);
-          }
+          try {
+            const bioEnabled = await SecureStore.getItemAsync('biometrics_enabled');
+            if (bioEnabled === 'true') {
+              setIsLocked(true);
+              const result = await LocalAuthentication.authenticateAsync({
+                promptMessage: 'Bienvenido a Boston Club',
+              });
+              if (result.success) setIsLocked(false);
+            }
+          } catch {}
         }
 
         setAuthState({ isLoading: false, isLoggedIn: loggedIn });
@@ -179,7 +182,7 @@ export default function RootLayout() {
 
     const timer = setTimeout(redirect, 50);
     return () => clearTimeout(timer);
-  }, [authState.isLoggedIn, authState.isLoading, loaded]);
+  }, [authState.isLoggedIn, authState.isLoading, loaded, segments]);
 
   // FIX: Escuchar si el usuario tocó una notificación Push
   const lastNotificationResponse = useLastNotificationResponse();
@@ -215,10 +218,12 @@ export default function RootLayout() {
   }, [lastNotificationResponse, authState.isLoggedIn, authState.isLoading, loaded]);
 
   const handleUnlock = async () => {
-    const result = await LocalAuthentication.authenticateAsync({
-      promptMessage: 'Desbloquear Boston Club',
-    });
-    if (result.success) setIsLocked(false);
+    try {
+      const result = await LocalAuthentication.authenticateAsync({
+        promptMessage: 'Desbloquear Boston Club',
+      });
+      if (result.success) setIsLocked(false);
+    } catch {}
   };
 
   const handleLogout = async () => {

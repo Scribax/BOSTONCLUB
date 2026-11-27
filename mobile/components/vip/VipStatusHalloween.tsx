@@ -168,7 +168,8 @@ export default function VipStatusHalloween(props: VipStatusProps) {
                   { name: "SÚPER VIP", pts: settings?.superVipThreshold || 100000, color: '#FF3B30' },
                 ].filter(t => {
                   const tiers = ['BRONCE', 'ORO', 'PLATINO', 'DIAMANTE', 'SÚPER VIP'];
-                  return tiers.indexOf(t.name) > tiers.indexOf(user.membershipLevel);
+                  const lvl = user?.membershipLevel === 'BRONZE' ? 'BRONCE' : (user?.membershipLevel || 'BRONCE');
+                  return tiers.indexOf(t.name) > tiers.indexOf(lvl);
                 }).map((tier, idx) => (
                   <View key={idx} style={{ borderColor: 'rgba(255,255,255,0.05)' }} className="flex-row items-center justify-between p-6 bg-white/[0.02] rounded-[32px] border">
                     <View className="flex-row items-center">

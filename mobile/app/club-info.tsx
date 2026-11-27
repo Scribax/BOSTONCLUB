@@ -37,7 +37,7 @@ export default function ClubInfoScreen() {
   let multiplier = "1.0";
   let progressWidth = "10%";
   if (streak >= 7) { multiplier = "2.0"; progressWidth = "100%"; }
-  else if (streak >= 3) { multiplier = "1.5"; progressWidth = "50%"; }
+  else if (streak >= 4) { multiplier = "1.5"; progressWidth = "50%"; }
   else if (streak > 0) { multiplier = "1.0"; progressWidth = "20%"; }
 
   const props = {

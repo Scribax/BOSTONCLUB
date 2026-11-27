@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Alert } from 'react-native';
 import api from '../lib/api';
 import { useTheme } from '../contexts/ThemeContext';
 import VipStatusDefault from './vip/VipStatusDefault';
@@ -48,6 +49,7 @@ export const VipStatusModal = ({ isVisible, onClose, user, settings, onRedeemSuc
       }
     } catch (err: any) {
       console.error('Redeem error', err);
+      Alert.alert('Error', err.response?.data?.message || 'No se pudo generar el código QR para este beneficio.');
     } finally {
       setRedeemingId(null);
     }

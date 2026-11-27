@@ -31,7 +31,8 @@ export default function ResetPasswordScreen() {
 
     setLoading(true);
     try {
-      await api.post('/auth/reset-password', { email, code, newPassword });
+      const normalizedEmail = (Array.isArray(email) ? email[0] : email || '').trim().toLowerCase();
+      await api.post('/auth/reset-password', { email: normalizedEmail, code, newPassword });
       Alert.alert('¡Éxito!', 'Tu contraseña ha sido actualizada.', [
         { text: 'Ir al Login', onPress: () => router.replace('/login') }
       ]);
