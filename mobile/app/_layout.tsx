@@ -199,13 +199,13 @@ export default function RootLayout() {
       } else if (type === 'LEVEL_UP') {
         const newLevel = data.newLevel as string;
         Alert.alert(
-          '¡Subiste de nivel! 🎉',
+          '¡Subiste de nivel!',
           `Ahora sos Socio ${newLevel}. ¿Querés compartirlo con tus amigos?`,
           [
             { text: 'Ahora no', style: 'cancel' },
             { text: 'Compartir', onPress: () => {
               const { Share } = require('react-native');
-              Share.share({ message: `¡Acabo de subir al nivel ${newLevel} en Boston Club! 🎉 Sumate vos también: https://mybostonclub.com` });
+              Share.share({ message: `¡Acabo de subir al nivel ${newLevel} en Boston Club! Sumate vos también: https://mybostonclub.com` });
             }}
           ]
         );

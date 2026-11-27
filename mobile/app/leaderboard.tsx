@@ -1,7 +1,11 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, ScrollView, ActivityIndicator, TouchableOpacity } from 'react-native';
+import { View, Text, ScrollView, ActivityIndicator, TouchableOpacity, Image } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Crown, ArrowLeft, Trophy, Medal } from 'lucide-react-native';
+
+const TROPHY_1 = require('../assets/images/trophy-1.png');
+const TROPHY_2 = require('../assets/images/trophy-2.png');
+const TROPHY_3 = require('../assets/images/trophy-3.png');
 import { StatusBar } from 'expo-status-bar';
 import api from '../lib/api';
 import { useTheme } from '../contexts/ThemeContext';
@@ -67,9 +71,7 @@ export default function LeaderboardScreen() {
             <FadeInView delay={100} className="flex-row justify-center items-end gap-x-3 mt-6 mb-8">
               {/* 2nd */}
               <View className="items-center flex-1">
-                <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(229,231,235,0.12)', borderWidth: 1, borderColor: 'rgba(229,231,235,0.35)', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
-                  <Medal size={16} color="#E5E7EB" />
-                </View>
+                <Image source={TROPHY_2} style={{ width: 44, height: 44, marginBottom: 6 }} resizeMode="contain" />
                 <View className="bg-white/5 border border-white/10 rounded-2xl p-3 items-center w-full" style={{ height: 90 }}>
                   <Text className="text-white font-black text-[11px]" numberOfLines={1}>{data[1]?.firstName}</Text>
                   <Text className="text-white/40 text-[9px]">{data[1]?.lastName}</Text>
@@ -78,9 +80,7 @@ export default function LeaderboardScreen() {
               </View>
               {/* 1st */}
               <View className="items-center flex-1">
-                <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(245,196,81,0.16)', borderWidth: 1.5, borderColor: '#F5C451', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
-                  <Crown size={18} color="#F5C451" />
-                </View>
+                <Image source={TROPHY_1} style={{ width: 56, height: 56, marginBottom: 6 }} resizeMode="contain" />
                 <View style={{ borderColor: `${theme.secondary}66`, borderWidth: 1, height: 110 }} className="bg-white/5 rounded-2xl p-3 items-center w-full justify-center">
                   <Text className="text-[#F5C451] font-black text-[9px] uppercase tracking-widest">#1</Text>
                   <Text className="text-white font-black text-[11px] mt-1" numberOfLines={1}>{data[0]?.firstName}</Text>
@@ -90,9 +90,7 @@ export default function LeaderboardScreen() {
               </View>
               {/* 3rd */}
               <View className="items-center flex-1">
-                <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(205,127,50,0.14)', borderWidth: 1, borderColor: 'rgba(205,127,50,0.4)', alignItems: 'center', justifyContent: 'center', marginBottom: 8 }}>
-                  <Medal size={16} color="#CD7F32" />
-                </View>
+                <Image source={TROPHY_3} style={{ width: 40, height: 40, marginBottom: 6 }} resizeMode="contain" />
                 <View className="bg-white/5 border border-white/10 rounded-2xl p-3 items-center w-full" style={{ height: 80 }}>
                   <Text className="text-white font-black text-[11px]" numberOfLines={1}>{data[2]?.firstName}</Text>
                   <Text className="text-white/40 text-[9px]">{data[2]?.lastName}</Text>

@@ -3,7 +3,7 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { ViewStyle } from 'react-native';
 
 interface VideoPlayerProps {
-  uri: string;
+  uri: string | number;
   style?: ViewStyle;
   paused?: boolean;
 }
@@ -78,23 +78,24 @@ async function getCachedUri(remoteUri: string): Promise<string> {
 }
 
 export const VideoPlayer = memo(({ uri, style, paused = false }: VideoPlayerProps) => {
-  const cachedImmediate = uri ? uriCache[uri] : undefined;
-  const appliedUriRef = useRef<string | null>(cachedImmediate ?? null);
+  const isLocalAsset = typeof uri === 'number';
+  const cachedImmediate = !isLocalAsset && uri ? uriCache[uri] : undefined;
+  const appliedUriRef = useRef<string | number | null>(isLocalAsset ? uri : (cachedImmediate ?? null));
   const pausedRef = useRef(paused);
   pausedRef.current = paused;
 
-  // Initialize with local cache if available, or null while downloading once (avoids double download)
+  // Initialize with local asset or local cache if available
   const player = useVideoPlayer(
-    cachedImmediate ? { uri: cachedImmediate, metadata: { title: '' } } : null,
+    isLocalAsset ? uri : (cachedImmediate ? { uri: cachedImmediate, metadata: { title: '' } } : null),
     (p) => {
       p.loop = true;
       p.muted = true;
-      if (cachedImmediate && !pausedRef.current) p.play();
+      if ((isLocalAsset || cachedImmediate) && !pausedRef.current) p.play();
     }
   );
 
   useEffect(() => {
-    if (!uri) return;
+    if (!uri || typeof uri === 'number') return;
     let cancelled = false;
     getCachedUri(uri).then(async (resolved) => {
       if (cancelled || !resolved || resolved === appliedUriRef.current) return;

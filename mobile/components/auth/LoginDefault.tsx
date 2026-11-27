@@ -5,6 +5,8 @@ import { StatusBar } from 'expo-status-bar';
 import { VideoPlayer } from '../../components/VideoPlayer';
 import { LoginProps } from './types';
 
+const BOSTON_LOOP_3D = require('../../assets/videos/boston-loop-3d.mp4');
+
 export default function LoginDefault(props: LoginProps) {
   const {
     isLogin, setIsLogin, email, setEmail, password, setPassword,
@@ -18,12 +20,10 @@ export default function LoginDefault(props: LoginProps) {
     <View className="flex-1 bg-[#050505]">
       <StatusBar style="light" />
 
-      {videoUrl && (
-        <VideoPlayer
-          uri={resolveVideoUrl(videoUrl) || ''}
-          style={StyleSheet.absoluteFill}
-        />
-      )}
+      <VideoPlayer
+        uri={videoUrl ? (resolveVideoUrl(videoUrl) || BOSTON_LOOP_3D) : BOSTON_LOOP_3D}
+        style={StyleSheet.absoluteFill}
+      />
 
       <View style={{ backgroundColor: theme.primary }} className="absolute top-0 right-0 w-64 h-64 opacity-[0.1] rounded-full blur-[80px]" />
       <View style={{ backgroundColor: theme.secondary }} className="absolute bottom-0 left-0 w-64 h-64 opacity-[0.1] rounded-full blur-[80px]" />

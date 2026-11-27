@@ -6,6 +6,8 @@ const HERO_FALLBACK_IMG = require('../../assets/images/hero-club-default.jpg');
 const VIP_CREST_IMG = require('../../assets/images/boston-vip-crest.jpg');
 import { Crown, Star, Flame, Ticket, ArrowRight, User as UserIcon, MapPin, CreditCard, Gift, QrCode, History, X, Calendar, TrendingUp, Zap, WifiOff, Dices } from 'lucide-react-native';
 import { BostonRouletteModal } from '../roulette/BostonRouletteModal';
+import { MysteryBoxModal } from '../vip/MysteryBoxModal';
+import { getVipMedalImage } from '../vip/VipMedals';
 import api, { logout } from '../../lib/api';
 import { StatusBar } from 'expo-status-bar';
 import { VideoPlayer } from '../../components/VideoPlayer';
@@ -88,6 +90,7 @@ export default function DashboardDefault({
   const [currentBannerIdx, setCurrentBannerIdx] = useState(0);
   const [currentPromoIdx, setCurrentPromoIdx] = useState(0);
   const [showRoulette, setShowRoulette] = useState(false);
+  const [showMysteryBox, setShowMysteryBox] = useState(false);
   const currentBannerIdxRef = useRef(0);
   const currentPromoIdxRef = useRef(0);
   currentBannerIdxRef.current = currentBannerIdx;
@@ -244,10 +247,12 @@ export default function DashboardDefault({
           {/* Birthday Banner pill */}
           {isBirthday && (
             <FadeInView delay={400} style={{ position: 'absolute', top: isHappyHour ? 160 : 120, width: '100%', zIndex: 40, alignItems: 'center' }}>
-              <View style={{ backgroundColor: '#FF3B30', paddingHorizontal: 18, paddingVertical: 8, borderRadius: 20, shadowColor: '#FF3B30', shadowOffset: {width: 0, height: 0}, shadowOpacity: 0.8, shadowRadius: 15, borderWidth: 1, borderColor: '#FFF', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Gift size={13} color="white" />
-                <Text style={{ color: 'white', fontWeight: '900', fontSize: 11, textTransform: 'uppercase', letterSpacing: 1.5 }}>¡Feliz Cumpleaños, {user?.firstName}! Puntos acreditados</Text>
-              </View>
+              <TouchableOpacity activeOpacity={0.85} onPress={() => setShowMysteryBox(true)}>
+                <View style={{ backgroundColor: '#FF3B30', paddingHorizontal: 18, paddingVertical: 8, borderRadius: 20, shadowColor: '#FF3B30', shadowOffset: {width: 0, height: 0}, shadowOpacity: 0.8, shadowRadius: 15, borderWidth: 1, borderColor: '#FFF', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Gift size={13} color="white" />
+                  <Text style={{ color: 'white', fontWeight: '900', fontSize: 11, textTransform: 'uppercase', letterSpacing: 1.5 }}>¡Feliz Cumpleaños, {user?.firstName}! Abrí tu Cofre</Text>
+                </View>
+              </TouchableOpacity>
             </FadeInView>
           )}
 
@@ -407,7 +412,7 @@ export default function DashboardDefault({
                     elevation: 8,
                   }}
                 >
-                  <Image source={VIP_CREST_IMG} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+                  <Image source={getVipMedalImage(user.membershipLevel)} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
                 </View>
 
                 <View>
@@ -852,6 +857,17 @@ export default function DashboardDefault({
           </View>
         </View>
       </Modal>
+
+      {/* Mystery Box 3D Modal */}
+      {showMysteryBox && (
+        <MysteryBoxModal
+          visible={showMysteryBox}
+          onClose={() => setShowMysteryBox(false)}
+          title="Regalo de Cumpleaños"
+          subtitle="Tocá el cofre 3D para descubrir tu regalo VIP"
+          rewardText={`¡Feliz cumpleaños, ${user.firstName}! Tus puntos de regalo ya están en tu cuenta.`}
+        />
+      )}
 
       {/* Ruleta Boston 3D Modal */}
       {showRoulette && (

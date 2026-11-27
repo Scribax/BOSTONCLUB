@@ -7,8 +7,9 @@ import { StatusBar } from 'expo-status-bar';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Reward, RewardsProps } from './types';
 
-const REWARD_DRINK_FALLBACK = require('../../assets/images/mission-bar.jpg');
-const REWARD_OTHER_FALLBACK = require('../../assets/images/mission-promos.jpg');
+const REWARD_DRINK_FALLBACK = require('../../assets/images/catalog-drink-3d.png');
+const REWARD_FOOD_FALLBACK = require('../../assets/images/catalog-food-3d.png');
+const REWARD_OTHER_FALLBACK = require('../../assets/images/catalog-vip-3d.png');
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -206,8 +207,16 @@ export default function RewardsDefault({ userPoints, rewards, loading, theme }: 
                         {/* Left side: Image */}
                         <View style={{ width: 140, height: '100%', backgroundColor: '#121215', position: 'relative' }}>
                            <Image
-                             source={reward.imageUrl ? { uri: resolveImageUrl(reward.imageUrl) || '' } : (reward.type === 'BEBIDA' ? REWARD_DRINK_FALLBACK : REWARD_OTHER_FALLBACK)}
-                             style={{ width: '100%', height: '100%', opacity: reward.imageUrl ? 1 : 0.85 }}
+                             source={
+                               reward.imageUrl
+                                 ? { uri: resolveImageUrl(reward.imageUrl) || '' }
+                                 : reward.type === 'BEBIDA'
+                                   ? REWARD_DRINK_FALLBACK
+                                   : reward.type === 'COMIDA'
+                                     ? REWARD_FOOD_FALLBACK
+                                     : REWARD_OTHER_FALLBACK
+                             }
+                             style={{ width: '100%', height: '100%', opacity: reward.imageUrl ? 1 : 0.92 }}
                              resizeMode="cover"
                            />
                            

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { View, Text, Image, Animated, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Crown, Check, Lock, Sparkles, MapPin } from 'lucide-react-native';
+import { getVipMedalImage } from './VipMedals';
 
 interface VipRoadmapGtaProps {
   user: any;
@@ -343,10 +344,14 @@ export function VipRoadmapGta({ user, settings, benefits = [], transparentBg = f
                   >
                     <View className="flex-row items-center justify-between mb-1.5">
                       <View className="flex-row items-center">
-                        <Crown size={14} color={isUnlocked ? tier.color : 'rgba(255,255,255,0.3)'} />
+                        <Image
+                          source={getVipMedalImage(tier.name)}
+                          style={{ width: 22, height: 22, opacity: isUnlocked ? 1 : 0.4 }}
+                          resizeMode="contain"
+                        />
                         <Text
                           style={{ color: isUnlocked ? tier.color : 'rgba(255,255,255,0.55)' }}
-                          className="font-black text-base italic uppercase tracking-tighter ml-1.5"
+                          className="font-black text-base italic uppercase tracking-tighter ml-2"
                         >
                           {tier.name}
                         </Text>
