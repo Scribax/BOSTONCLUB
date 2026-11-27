@@ -161,7 +161,7 @@ export default function ProfileArgentina({
       
       progressAnim.setValue(1);
       Animated.timing(progressAnim, {
-        toValue: 0, duration: 15000, useNativeDriver: false,
+        toValue: 0, duration: 15000, useNativeDriver: true,
       }).start();
     } catch (err) {
       console.error("Error fetching member token", err);

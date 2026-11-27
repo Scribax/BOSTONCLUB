@@ -158,7 +158,7 @@ export default function ProfileHalloween({
       
       progressAnim.setValue(1);
       Animated.timing(progressAnim, {
-        toValue: 0, duration: 15000, useNativeDriver: false,
+        toValue: 0, duration: 15000, useNativeDriver: true,
       }).start();
     } catch (err) {
       console.error("Error fetching member token", err);
@@ -630,11 +630,10 @@ export default function ProfileHalloween({
                     <Animated.View 
                       style={{ 
                         height: '100%', 
+                        width: '100%',
                         backgroundColor: theme.primary,
-                        width: progressAnim.interpolate({
-                          inputRange: [0, 1],
-                          outputRange: ['0%', '100%']
-                        })
+                        transformOrigin: 'left',
+                        transform: [{ scaleX: progressAnim }],
                       }} 
                     />
                   </View>

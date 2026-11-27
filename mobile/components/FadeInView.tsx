@@ -10,24 +10,25 @@ interface FadeInViewProps {
 
 export const FadeInView = React.memo(({ delay = 0, children, className = "", style = {} }: FadeInViewProps) => {
   const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(20)).current;
+  const slideAnim = useRef(new Animated.Value(12)).current;
+  const effectiveDelay = Math.min(delay, 180);
 
   useEffect(() => {
     Animated.parallel([
       Animated.timing(fadeAnim, {
         toValue: 1,
-        duration: 400,
-        delay: delay,
+        duration: 240,
+        delay: effectiveDelay,
         useNativeDriver: true,
       }),
       Animated.timing(slideAnim, {
         toValue: 0,
-        duration: 400,
-        delay: delay,
+        duration: 240,
+        delay: effectiveDelay,
         useNativeDriver: true,
       })
     ]).start();
-  }, [delay]);
+  }, [effectiveDelay]);
 
   return (
     <Animated.View 

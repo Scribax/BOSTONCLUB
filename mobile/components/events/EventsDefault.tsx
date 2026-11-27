@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, ActivityIndicator,
-  Image, RefreshControl, Dimensions, Modal, Alert
+  RefreshControl, Dimensions, Modal, Alert
 } from 'react-native';
+import { Image } from 'expo-image';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, Calendar, MapPin, Clock, Star, ExternalLink, QrCode } from 'lucide-react-native';
 import * as Linking from 'expo-linking';
@@ -56,7 +57,7 @@ const EventCard = ({ event, index, onPress }: { event: EventData; index: number;
         {/* Full-width image */}
         <View style={{ width: '100%', height: CARD_HEIGHT }}>
           {imgUri ? (
-            <Image source={{ uri: imgUri }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+            <Image source={{ uri: imgUri }} style={{ width: '100%', height: '100%' }} contentFit="cover" cachePolicy="memory-disk" />
           ) : (
             <View style={{ flex: 1, backgroundColor: '#1a1a1a', alignItems: 'center', justifyContent: 'center' }}>
               <Calendar size={40} color="rgba(255,59,48,0.3)" />

@@ -59,7 +59,8 @@
           "color": "#050505",
           "sounds": []
         }
-      ]
+      ],
+      "expo-image"
     ],
     "experiments": {
       "typedRoutes": true

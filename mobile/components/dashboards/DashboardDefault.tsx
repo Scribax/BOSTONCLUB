@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useAnimatedCounter } from '../../hooks/useAnimatedCounter';
-import { View, Text, ScrollView, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl, Image, Modal, Animated, useWindowDimensions, Alert, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl, Modal, Animated, useWindowDimensions, Alert, StyleSheet } from 'react-native';
+import { Image } from 'expo-image';
 
 const HERO_FALLBACK_IMG = require('../../assets/images/hero-club-default.jpg');
 const VIP_CREST_IMG = require('../../assets/images/boston-vip-crest.jpg');
@@ -62,6 +63,15 @@ const StreakBadge = React.memo(({ streak }: { streak: number }) => {
         Racha {streak} {streak === 1 ? 'visita' : 'visitas'} {multiplier ? `• ${multiplier}` : ''}
       </Text>
     </FadeInView>
+  );
+});
+
+const AnimatedPointsText = React.memo(({ points }: { points: number }) => {
+  const animatedPts = useAnimatedCounter(points);
+  return (
+    <Text className="text-white font-black text-xl italic tracking-tighter leading-none">
+      {animatedPts.toLocaleString()}
+    </Text>
   );
 });
 
@@ -147,8 +157,6 @@ export default function DashboardDefault({
       return () => clearInterval(interval);
     }
   }, [promoBanners.length, isScreenFocused]);
-
-  const animatedPts = useAnimatedCounter(user?.points ?? 0);
 
   if (loading || (!user && !errorStatus)) {
     return (
@@ -255,6 +263,8 @@ export default function DashboardDefault({
               pagingEnabled
               showsHorizontalScrollIndicator={false}
               removeClippedSubviews
+              initialNumToRender={2}
+              maxToRenderPerBatch={2}
               windowSize={3}
               onViewableItemsChanged={onViewableItemsChangedRef.current}
               viewabilityConfig={viewabilityConfigRef.current}
@@ -284,14 +294,16 @@ export default function DashboardDefault({
                       <Image
                         source={item.imageUrl ? { uri: resolveImageUrl(item.imageUrl) || '' } : HERO_FALLBACK_IMG}
                         style={{ width: '100%', height: '100%', opacity: 0.85 }}
-                        resizeMode="cover"
+                        contentFit="cover"
+                        cachePolicy="memory-disk"
                       />
                     )
                   ) : (
                     <Image
                       source={item.imageUrl ? { uri: resolveImageUrl(item.imageUrl) || '' } : HERO_FALLBACK_IMG}
                       style={{ width: '100%', height: '100%', opacity: 0.88 }}
-                      resizeMode="cover"
+                      contentFit="cover"
+                      cachePolicy="memory-disk"
                     />
                   )}
 
@@ -366,7 +378,8 @@ export default function DashboardDefault({
                     borderWidth: 1,
                     borderColor: 'rgba(245, 196, 81, 0.3)',
                   }}
-                  resizeMode="cover"
+                  contentFit="cover"
+                  cachePolicy="memory-disk"
                 />
                 <View style={{ flex: 1, paddingRight: 8 }}>
                   <Text style={{ color: '#F5C451', fontSize: 9, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 2 }}>
@@ -424,9 +437,9 @@ export default function DashboardDefault({
             style={{
               shadowColor: theme.primary,
               shadowOffset: { width: 0, height: 0 },
-              shadowOpacity: 0.8,
-              shadowRadius: 25,
-              elevation: 20,
+              shadowOpacity: 0.45,
+              shadowRadius: 12,
+              elevation: 8,
               zIndex: 50,
               borderWidth: 1,
               borderColor: `${theme.primary}66`,
@@ -455,7 +468,7 @@ export default function DashboardDefault({
                     elevation: 8,
                   }}
                 >
-                  <Image source={getVipMedalImage(user.membershipLevel)} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+                  <Image source={getVipMedalImage(user.membershipLevel)} style={{ width: '100%', height: '100%' }} contentFit="cover" cachePolicy="memory-disk" />
                 </View>
 
                 <View style={{ flex: 1 }}>
@@ -479,7 +492,7 @@ export default function DashboardDefault({
                   <Star size={14} color="white" fill="white" />
                 </View>
                 <View>
-                  <Text className="text-white font-black text-xl italic tracking-tighter leading-none">{animatedPts.toLocaleString()}</Text>
+                  <AnimatedPointsText points={user.points} />
                   <Text style={{ color: theme.primary }} className="font-black text-[8px] uppercase tracking-widest mt-0.5">PUNTOS</Text>
                 </View>
                 <ArrowRight size={12} color="white" className="ml-3 opacity-30" />
@@ -612,7 +625,7 @@ export default function DashboardDefault({
               style={{ flex: 1, paddingHorizontal: 18, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-                <Image source={ROULETTE_THUMB_IMG} style={{ width: 48, height: 48, marginRight: 14 }} resizeMode="contain" />
+                <Image source={ROULETTE_THUMB_IMG} style={{ width: 48, height: 48, marginRight: 14 }} contentFit="contain" cachePolicy="memory-disk" />
                 <View style={{ flex: 1 }}>
                   <Text className="text-white font-black uppercase text-[11px] tracking-widest italic">
                     Ruleta Boston VIP
@@ -788,7 +801,8 @@ export default function DashboardDefault({
                         <Image
                           source={item.imageUrl ? { uri: resolveImageUrl(item.imageUrl) || '' } : HERO_FALLBACK_IMG}
                           className="w-full h-full"
-                          resizeMode="cover"
+                          contentFit="cover"
+                          cachePolicy="memory-disk"
                         />
                         {/* Gradient to blend image with text area */}
                         <LinearGradient
@@ -939,7 +953,8 @@ export default function DashboardDefault({
               <Image
                 source={{ uri: resolveImageUrl(currentPopup?.imageUrl) || '' }}
                 className="w-full h-[500px]"
-                resizeMode="cover"
+                contentFit="cover"
+                cachePolicy="memory-disk"
               />
             )}
 

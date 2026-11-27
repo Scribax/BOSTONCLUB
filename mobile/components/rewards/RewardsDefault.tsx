@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Alert, Modal, Image, Dimensions } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Alert, Modal, Dimensions } from 'react-native';
+import { Image } from 'expo-image';
 import { Gift, Star, Ticket, X, Coffee, Pizza, Sparkles } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import api from '../../lib/api';
@@ -154,7 +155,8 @@ export default function RewardsDefault({ userPoints, rewards, loading, theme }: 
                   <Image 
                     source={featuredReward.imageUrl ? { uri: resolveImageUrl(featuredReward.imageUrl) || '' } : REWARD_DRINK_FALLBACK} 
                     style={{ width: '100%', height: '100%' }}
-                    resizeMode="cover"
+                    contentFit="cover"
+                    cachePolicy="memory-disk"
                   />
                   <LinearGradient 
                     colors={['transparent', 'rgba(0,0,0,0.8)', 'black']} 
@@ -217,7 +219,8 @@ export default function RewardsDefault({ userPoints, rewards, loading, theme }: 
                                      : REWARD_OTHER_FALLBACK
                              }
                              style={{ width: '100%', height: '100%', opacity: reward.imageUrl ? 1 : 0.92 }}
-                             resizeMode="cover"
+                             contentFit="cover"
+                             cachePolicy="memory-disk"
                            />
                            
                            {/* Gradient to blend with background */}

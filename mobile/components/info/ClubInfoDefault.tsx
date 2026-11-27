@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Image } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import {
@@ -45,7 +46,7 @@ const MissionRow = ({ image, accentColor, title, subtitle, badge, onPress }: Mis
     }}
   >
     <View style={{ width: 82, height: 82, position: 'relative' }}>
-      <Image source={image} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+      <Image source={image} style={{ width: '100%', height: '100%' }} contentFit="cover" cachePolicy="memory-disk" />
       <LinearGradient
         colors={['transparent', '#0C0C10']}
         start={{ x: 0.4, y: 0.5 }}
@@ -109,7 +110,8 @@ export default function ClubInfoDefault(props: ClubInfoProps) {
           <Image
             source={HERO_IMG}
             style={{ position: 'absolute', width: '100%', height: '100%', opacity: 0.9 }}
-            resizeMode="cover"
+            contentFit="cover"
+            cachePolicy="memory-disk"
           />
           <LinearGradient
             colors={['rgba(5,5,7,0.55)', 'rgba(5,5,7,0.35)', 'rgba(5,5,7,0.88)', '#050507']}
@@ -222,7 +224,7 @@ export default function ClubInfoDefault(props: ClubInfoProps) {
                     borderColor: 'rgba(255,255,255,0.12)',
                   }}
                 >
-                  <Image source={STREAK_3D_IMG} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+                  <Image source={STREAK_3D_IMG} style={{ width: '100%', height: '100%' }} contentFit="cover" cachePolicy="memory-disk" />
                 </View>
               </View>
               <View className="my-1">
