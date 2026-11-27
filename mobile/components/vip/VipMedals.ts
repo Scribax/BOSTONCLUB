@@ -1,9 +1,9 @@
 export const VIP_MEDAL_IMAGES: Record<string, any> = {
-  BRONCE: require('../../assets/images/medal-bronce.png'),
-  ORO: require('../../assets/images/medal-oro.png'),
-  PLATINO: require('../../assets/images/medal-platino.png'),
-  DIAMANTE: require('../../assets/images/medal-diamante.png'),
-  'SÚPER VIP': require('../../assets/images/medal-supervip.png'),
+  BRONCE: require('../../assets/images/medal-bronce.jpg'),
+  ORO: require('../../assets/images/medal-oro.jpg'),
+  PLATINO: require('../../assets/images/medal-platino.jpg'),
+  DIAMANTE: require('../../assets/images/medal-diamante.jpg'),
+  'SÚPER VIP': require('../../assets/images/medal-supervip.jpg'),
 };
 
 export function getVipMedalImage(level?: string) {

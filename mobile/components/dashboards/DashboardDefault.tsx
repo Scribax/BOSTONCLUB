@@ -412,7 +412,7 @@ export default function DashboardDefault({
                     elevation: 8,
                   }}
                 >
-                  <Image source={getVipMedalImage(user.membershipLevel)} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
+                  <Image source={getVipMedalImage(user.membershipLevel)} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
                 </View>
 
                 <View>

@@ -346,8 +346,8 @@ export function VipRoadmapGta({ user, settings, benefits = [], transparentBg = f
                       <View className="flex-row items-center">
                         <Image
                           source={getVipMedalImage(tier.name)}
-                          style={{ width: 22, height: 22, opacity: isUnlocked ? 1 : 0.4 }}
-                          resizeMode="contain"
+                          style={{ width: 24, height: 24, borderRadius: 12, opacity: isUnlocked ? 1 : 0.4 }}
+                          resizeMode="cover"
                         />
                         <Text
                           style={{ color: isUnlocked ? tier.color : 'rgba(255,255,255,0.55)' }}

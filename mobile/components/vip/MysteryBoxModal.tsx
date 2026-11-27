@@ -4,8 +4,8 @@ import { X, Sparkles } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 
-const BOX_CLOSED_IMG = require('../../assets/images/mystery-box-closed.png');
-const BOX_OPEN_IMG = require('../../assets/images/mystery-box-open.png');
+const BOX_CLOSED_IMG = require('../../assets/images/mystery-box-closed.jpg');
+const BOX_OPEN_IMG = require('../../assets/images/mystery-box-open.jpg');
 
 interface MysteryBoxModalProps {
   visible: boolean;
@@ -109,8 +109,8 @@ export function MysteryBoxModal({
             <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
               <Image
                 source={opened ? BOX_OPEN_IMG : BOX_CLOSED_IMG}
-                style={{ width: 210, height: 210 }}
-                resizeMode="contain"
+                style={{ width: 220, height: 220, borderRadius: 28 }}
+                resizeMode="cover"
               />
             </Animated.View>
           </TouchableOpacity>
