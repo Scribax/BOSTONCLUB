@@ -5,7 +5,6 @@ import { View, Text, ScrollView, FlatList, TouchableOpacity, ActivityIndicator, 
 const HERO_FALLBACK_IMG = require('../../assets/images/hero-club-default.jpg');
 const VIP_CREST_IMG = require('../../assets/images/boston-vip-crest.jpg');
 const ROULETTE_THUMB_IMG = require('../../assets/images/roulette-wheel-3d.png');
-const MYSTERY_BOX_THUMB_IMG = require('../../assets/images/mystery-box-closed.jpg');
 import { Crown, Star, Flame, Ticket, ArrowRight, User as UserIcon, MapPin, CreditCard, Gift, QrCode, History, X, Calendar, TrendingUp, Zap, WifiOff, Dices } from 'lucide-react-native';
 import { BostonRouletteModal } from '../roulette/BostonRouletteModal';
 import { MysteryBoxModal } from '../vip/MysteryBoxModal';
@@ -246,13 +245,17 @@ export default function DashboardDefault({
             </FadeInView>
           )}
 
-          {/* Birthday Banner pill */}
-          {isBirthday && (
+          {/* Birthday Banner pill — visible on birthday (or Admin preview) */}
+          {(isBirthday || (user as any).role === 'ADMIN') && (
             <FadeInView delay={400} style={{ position: 'absolute', top: isHappyHour ? 160 : 120, width: '100%', zIndex: 40, alignItems: 'center' }}>
               <TouchableOpacity activeOpacity={0.85} onPress={() => setShowMysteryBox(true)}>
                 <View style={{ backgroundColor: '#FF3B30', paddingHorizontal: 18, paddingVertical: 8, borderRadius: 20, shadowColor: '#FF3B30', shadowOffset: {width: 0, height: 0}, shadowOpacity: 0.8, shadowRadius: 15, borderWidth: 1, borderColor: '#FFF', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <Gift size={13} color="white" />
-                  <Text style={{ color: 'white', fontWeight: '900', fontSize: 11, textTransform: 'uppercase', letterSpacing: 1.5 }}>¡Feliz Cumpleaños, {user?.firstName}! Abrí tu Cofre</Text>
+                  <Text style={{ color: 'white', fontWeight: '900', fontSize: 11, textTransform: 'uppercase', letterSpacing: 1.5 }}>
+                    {isBirthday
+                      ? `¡Feliz Cumpleaños, ${user?.firstName}! Abrí tu Cofre`
+                      : 'Vista previa Cofre Cumpleaños'}
+                  </Text>
                 </View>
               </TouchableOpacity>
             </FadeInView>
@@ -553,63 +556,42 @@ export default function DashboardDefault({
           </TouchableOpacity>
         </FadeInView>
 
-        {/* Ruleta Boston 3D + Cofre VIP (Mystery Box) Bento Row */}
+        {/* Ruleta Boston 3D Banner */}
         <FadeInView delay={650} className="px-6 mt-4">
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <TouchableOpacity
-              activeOpacity={0.9}
-              onPress={() => setShowRoulette(true)}
-              style={{
-                flex: 1,
-                borderRadius: 24,
-                overflow: 'hidden',
-                borderWidth: 1,
-                borderColor: 'rgba(255, 59, 48, 0.35)',
-                backgroundColor: '#0D090D',
-                padding: 14,
-              }}
+          <TouchableOpacity
+            activeOpacity={0.9}
+            onPress={() => setShowRoulette(true)}
+            style={{
+              minHeight: 78,
+              borderRadius: 24,
+              overflow: 'hidden',
+              borderWidth: 1,
+              borderColor: 'rgba(255, 59, 48, 0.35)',
+              backgroundColor: '#0D090D',
+            }}
+          >
+            <LinearGradient
+              colors={['rgba(255, 59, 48, 0.14)', 'rgba(245, 196, 81, 0.08)', 'transparent']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={{ flex: 1, paddingHorizontal: 18, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
             >
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-                <Image source={ROULETTE_THUMB_IMG} style={{ width: 42, height: 42 }} resizeMode="contain" />
-                <View style={{ backgroundColor: '#FF3B30', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 }}>
-                  <Text style={{ color: '#FFF', fontWeight: '900', fontSize: 9, textTransform: 'uppercase', letterSpacing: 1 }}>Girar</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+                <Image source={ROULETTE_THUMB_IMG} style={{ width: 48, height: 48, marginRight: 14 }} resizeMode="contain" />
+                <View style={{ flex: 1 }}>
+                  <Text className="text-white font-black uppercase text-[11px] tracking-widest italic">
+                    Ruleta Boston VIP
+                  </Text>
+                  <Text className="text-[#F5C451] font-bold text-[9px] uppercase tracking-wider mt-0.5">
+                    Probá tu suerte y ganá puntos o tragos
+                  </Text>
                 </View>
               </View>
-              <Text style={{ color: '#FFF', fontWeight: '900', fontSize: 12, textTransform: 'uppercase', fontStyle: 'italic' }}>
-                Ruleta VIP
-              </Text>
-              <Text style={{ color: 'rgba(255,255,255,0.55)', fontWeight: '700', fontSize: 9, marginTop: 2 }}>
-                Ganá puntos o tragos
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              activeOpacity={0.9}
-              onPress={() => setShowMysteryBox(true)}
-              style={{
-                flex: 1,
-                borderRadius: 24,
-                overflow: 'hidden',
-                borderWidth: 1,
-                borderColor: 'rgba(245, 196, 81, 0.35)',
-                backgroundColor: '#0C0A07',
-                padding: 14,
-              }}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-                <Image source={MYSTERY_BOX_THUMB_IMG} style={{ width: 42, height: 42, borderRadius: 10 }} resizeMode="cover" />
-                <View style={{ backgroundColor: '#F5C451', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 }}>
-                  <Text style={{ color: '#050505', fontWeight: '900', fontSize: 9, textTransform: 'uppercase', letterSpacing: 1 }}>Abrir</Text>
-                </View>
+              <View style={{ backgroundColor: '#FF3B30', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12 }}>
+                <Text className="text-white font-black text-[10px] uppercase tracking-wider">Girar</Text>
               </View>
-              <Text style={{ color: '#FFF', fontWeight: '900', fontSize: 12, textTransform: 'uppercase', fontStyle: 'italic' }}>
-                Cofre VIP
-              </Text>
-              <Text style={{ color: 'rgba(255,255,255,0.55)', fontWeight: '700', fontSize: 9, marginTop: 2 }}>
-                Mystery Box Boston
-              </Text>
-            </TouchableOpacity>
-          </View>
+            </LinearGradient>
+          </TouchableOpacity>
         </FadeInView>
 
         {/* New Premium Action Grid */}
@@ -867,14 +849,15 @@ export default function DashboardDefault({
         </View>
       </Modal>
 
-      {/* Mystery Box 3D Modal */}
+      {/* Mystery Box 3D Modal (Birthday only + Admin preview) */}
       {showMysteryBox && (
         <MysteryBoxModal
           visible={showMysteryBox}
           onClose={() => setShowMysteryBox(false)}
           title="Regalo de Cumpleaños"
-          subtitle="Tocá el cofre 3D para descubrir tu regalo VIP"
-          rewardText={`¡Feliz cumpleaños, ${user.firstName}! Tus puntos de regalo ya están en tu cuenta.`}
+          subtitle="Tocá el cofre para abrir tu sorpresa VIP"
+          birthdayPoints={settings?.birthdayPoints ?? 500}
+          firstName={user.firstName}
         />
       )}
 
