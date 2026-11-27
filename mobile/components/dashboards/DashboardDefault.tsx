@@ -5,6 +5,7 @@ import { View, Text, ScrollView, FlatList, TouchableOpacity, ActivityIndicator, 
 const HERO_FALLBACK_IMG = require('../../assets/images/hero-club-default.jpg');
 const VIP_CREST_IMG = require('../../assets/images/boston-vip-crest.jpg');
 const ROULETTE_THUMB_IMG = require('../../assets/images/roulette-wheel-3d.png');
+const MYSTERY_BOX_THUMB_IMG = require('../../assets/images/mystery-box-closed.jpg');
 import { Crown, Star, Flame, Ticket, ArrowRight, User as UserIcon, MapPin, CreditCard, Gift, QrCode, History, X, Calendar, TrendingUp, Zap, WifiOff, Dices } from 'lucide-react-native';
 import { BostonRouletteModal } from '../roulette/BostonRouletteModal';
 import { MysteryBoxModal } from '../vip/MysteryBoxModal';
@@ -245,22 +246,6 @@ export default function DashboardDefault({
             </FadeInView>
           )}
 
-          {/* Birthday Banner pill — visible on birthday (or Admin preview) */}
-          {(isBirthday || (user as any).role === 'ADMIN') && (
-            <FadeInView delay={400} style={{ position: 'absolute', top: isHappyHour ? 160 : 120, width: '100%', zIndex: 40, alignItems: 'center' }}>
-              <TouchableOpacity activeOpacity={0.85} onPress={() => setShowMysteryBox(true)}>
-                <View style={{ backgroundColor: '#FF3B30', paddingHorizontal: 18, paddingVertical: 8, borderRadius: 20, shadowColor: '#FF3B30', shadowOffset: {width: 0, height: 0}, shadowOpacity: 0.8, shadowRadius: 15, borderWidth: 1, borderColor: '#FFF', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <Gift size={13} color="white" />
-                  <Text style={{ color: 'white', fontWeight: '900', fontSize: 11, textTransform: 'uppercase', letterSpacing: 1.5 }}>
-                    {isBirthday
-                      ? `¡Feliz Cumpleaños, ${user?.firstName}! Abrí tu Cofre`
-                      : 'Vista previa Cofre Cumpleaños'}
-                  </Text>
-                </View>
-              </TouchableOpacity>
-            </FadeInView>
-          )}
-
           {/* Hero Carousel */}
           <View style={{ height: SCREEN_HEIGHT * 0.62 }}>
             <FlatList
@@ -351,6 +336,59 @@ export default function DashboardDefault({
           </View>
         </View>
 
+        {/* Luxury Birthday Mystery Box Card (Birthday only + Admin preview) */}
+        {(isBirthday || (user as any).role === 'ADMIN') && (
+          <FadeInView delay={450} className="px-6 mt-4 mb-1 z-[60]">
+            <TouchableOpacity
+              activeOpacity={0.9}
+              onPress={() => setShowMysteryBox(true)}
+              style={{
+                borderRadius: 26,
+                overflow: 'hidden',
+                borderWidth: 1,
+                borderColor: 'rgba(245, 196, 81, 0.42)',
+                backgroundColor: '#0A0908',
+              }}
+            >
+              <LinearGradient
+                colors={['rgba(245, 196, 81, 0.14)', 'rgba(20, 15, 8, 0.9)', '#0A0908']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={{ padding: 14, flexDirection: 'row', alignItems: 'center' }}
+              >
+                <Image
+                  source={MYSTERY_BOX_THUMB_IMG}
+                  style={{
+                    width: 56,
+                    height: 56,
+                    borderRadius: 16,
+                    marginRight: 14,
+                    borderWidth: 1,
+                    borderColor: 'rgba(245, 196, 81, 0.3)',
+                  }}
+                  resizeMode="cover"
+                />
+                <View style={{ flex: 1, paddingRight: 8 }}>
+                  <Text style={{ color: '#F5C451', fontSize: 9, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 2 }}>
+                    {isBirthday ? 'Regalo de Cumpleaños' : 'Vista previa Cumpleaños'}
+                  </Text>
+                  <Text style={{ color: '#FFF', fontSize: 16, fontWeight: '900', fontStyle: 'italic', textTransform: 'uppercase', letterSpacing: -0.3, marginTop: 2 }} numberOfLines={1}>
+                    ¡Feliz Día, {user.firstName}!
+                  </Text>
+                  <Text style={{ color: 'rgba(255,255,255,0.55)', fontSize: 10, fontWeight: '600', marginTop: 1 }}>
+                    Tenés un Cofre VIP esperando
+                  </Text>
+                </View>
+                <View style={{ backgroundColor: '#F5C451', paddingHorizontal: 14, paddingVertical: 9, borderRadius: 12 }}>
+                  <Text style={{ color: '#050505', fontWeight: '900', fontSize: 10, textTransform: 'uppercase', letterSpacing: 1 }}>
+                    Abrir
+                  </Text>
+                </View>
+              </LinearGradient>
+            </TouchableOpacity>
+          </FadeInView>
+        )}
+
         {/* Active Ticket Banner - New Dynamic Component */}
         {activeRedemption && (
           <FadeInView className="px-6 mt-4 mb-2 z-[60]">
@@ -398,19 +436,19 @@ export default function DashboardDefault({
             }}
           >
             {/* Header Section */}
-            <View className="flex-row justify-between items-start mb-6">
-              <View className="flex-row items-center">
+            <View className="flex-row justify-between items-center mb-6">
+              <View className="flex-row items-center flex-1 mr-3">
                 {/* 3D Metallic VIP Crest */}
                 <View
                   style={{
-                    width: 58,
-                    height: 58,
-                    borderRadius: 29,
+                    width: 56,
+                    height: 56,
+                    borderRadius: 28,
                     overflow: 'hidden',
                     borderWidth: 1.5,
                     borderColor: '#D4AF37',
                     backgroundColor: '#050505',
-                    marginRight: 14,
+                    marginRight: 12,
                     shadowColor: '#D4AF37',
                     shadowOpacity: 0.45,
                     shadowRadius: 10,
@@ -420,21 +458,18 @@ export default function DashboardDefault({
                   <Image source={getVipMedalImage(user.membershipLevel)} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
                 </View>
 
-                <View>
-                  <View className="flex-row items-center">
-                    <Text className="text-white/40 font-black text-[10px] uppercase tracking-widest mb-1 italic">NIVEL</Text>
-                  </View>
-                  <Text className="text-white text-3xl font-black uppercase italic tracking-tighter leading-none">
+                <View style={{ flex: 1 }}>
+                  <Text className="text-white/40 font-black text-[10px] uppercase tracking-widest mb-1 italic">NIVEL</Text>
+                  <Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    className="text-white text-2xl font-black uppercase italic tracking-tighter leading-none"
+                  >
                     {user.membershipLevel.toUpperCase()}
                   </Text>
                   <TouchableOpacity onPress={() => router.push('/club-info')} activeOpacity={0.7}>
                     <StreakBadge streak={user.streak || 0} />
                   </TouchableOpacity>
-                  <View className="flex-row items-center mt-2">
-                    <View className="h-[1px] flex-1 bg-boston-red/30" />
-                    <Star size={8} color="white" fill="white" className="mx-2" />
-                    <View className="h-[1px] flex-1 bg-boston-red/30" />
-                  </View>
                 </View>
               </View>
 
