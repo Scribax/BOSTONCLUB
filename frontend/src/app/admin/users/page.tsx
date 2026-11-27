@@ -3,55 +3,13 @@
 import { useState, useEffect, useMemo } from "react";
 import { Search, Award, ArrowUpDown, Trash2, Ban, CheckCircle2, Crown, MessageCircle, Download, CheckSquare, History, Clock, Ticket, Star, X } from "lucide-react";
 import { apiFetch } from "@/lib/api";
-import { motion, AnimatePresence } from "framer-motion";
 import * as XLSX from 'xlsx';
+import { AdminUser, HistoryItem, RedemptionItem, calculateAge } from "./types";
+import { AdjustPointsModal } from "./components/AdjustPointsModal";
+import { UserHistoryModal } from "./components/UserHistoryModal";
+import { UserReferralsModal } from "./components/UserReferralsModal";
 
-type User = {
-  id: string;
-  dni: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  whatsapp: string;
-  points: number;
-  role: string;
-  isBlocked: boolean;
-  membershipLevel: string;
-  vipRewardSentAt: string | null;
-  birthDate: string | null;
-  referralCode: string | null;
-  _count: {
-    referrals: number;
-  };
-};
-
-type HistoryItem = {
-  id: string;
-  pointsGained: number;
-  description: string;
-  source: string;
-  createdAt: string;
-};
-
-type RedemptionItem = {
-  id: string;
-  status: string;
-  createdAt: string;
-  reward?: { name: string };
-  event?: { title: string };
-};
-
-const calculateAge = (birthDateString: string | null) => {
-  if (!birthDateString) return null;
-  const today = new Date();
-  const birthDate = new Date(birthDateString);
-  let age = today.getFullYear() - birthDate.getFullYear();
-  const m = today.getMonth() - birthDate.getMonth();
-  if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
-    age--;
-  }
-  return age;
-};
+type User = AdminUser;
 
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<User[]>([]);
@@ -196,8 +154,8 @@ export default function AdminUsersPage() {
 
   const exportToExcel = () => {
     const usersToExport = selectedIds.length > 0 
-      ? users.filter(u => selectedIds.includes(u.id))
-      : users;
+      ? filteredUsers.filter(u => selectedIds.includes(u.id))
+      : filteredUsers;
 
     const data = usersToExport.map(u => ({
       "Nombre Completo": `${u.firstName} ${u.lastName}`.toUpperCase(),
@@ -519,283 +477,32 @@ export default function AdminUsersPage() {
         )}
       </div>
 
-      {/* Point Adjustment Modal */}
-      <AnimatePresence>
-        {selectedUser && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 sm:p-4">
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setSelectedUser(null)}
-              className="absolute inset-0 bg-black/80 backdrop-blur-sm"
-            />
-            <motion.div 
-              initial={{ scale: 0.9, opacity: 0, y: 20 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.9, opacity: 0, y: 20 }}
-              className="relative w-full max-w-md bg-[#0c0c0c] border border-white/10 p-8 rounded-[2.5rem] shadow-2xl"
-            >
-              <h3 className="text-xl font-black text-white uppercase tracking-widest mb-2">Ajustar Puntos</h3>
-              <p className="text-white/50 text-xs mb-6 uppercase tracking-widest font-bold">
-                Usuario: <span className="text-boston-gold">{selectedUser.firstName} {selectedUser.lastName}</span>
-              </p>
+      <AdjustPointsModal
+        selectedUser={selectedUser}
+        onClose={() => setSelectedUser(null)}
+        pointMode={pointMode}
+        setPointMode={setPointMode}
+        pointsDelta={pointsDelta}
+        setPointsDelta={setPointsDelta}
+        pointReason={pointReason}
+        setPointReason={setPointReason}
+        isAdjusting={isAdjusting}
+        onConfirm={handleAdjustPoints}
+      />
 
-              <div className="flex bg-black p-1 rounded-xl mb-6 border border-white/5">
-                <button 
-                  onClick={() => setPointMode("increment")}
-                  className={`flex-1 py-2 text-[10px] font-black uppercase tracking-widest rounded-lg transition-all ${pointMode === 'increment' ? 'bg-boston-gold text-black shadow-lg shadow-boston-gold/20' : 'text-white/40 hover:text-white'}`}
-                >
-                  Sumar / Restar
-                </button>
-                <button 
-                  onClick={() => setPointMode("set")}
-                  className={`flex-1 py-2 text-[10px] font-black uppercase tracking-widest rounded-lg transition-all ${pointMode === 'set' ? 'bg-boston-gold text-black shadow-lg shadow-boston-gold/20' : 'text-white/40 hover:text-white'}`}
-                >
-                  Establecer Fijo
-                </button>
-              </div>
+      <UserHistoryModal
+        historyUser={historyUser}
+        onClose={() => setHistoryUser(null)}
+        loading={loadingHistory}
+        data={historyData}
+      />
 
-              <div className="space-y-6">
-                {pointMode === 'increment' && (
-                  <div className="p-4 bg-white/5 rounded-2xl border border-white/5 space-y-4">
-                     <p className="text-[10px] text-boston-gold font-black uppercase tracking-widest text-center">Calculadora $1 = 1 Punto</p>
-                     <div>
-                        <label className="text-[9px] text-white/30 uppercase font-black tracking-widest mb-2 block">Importe de la Cuenta ($)</label>
-                        <input 
-                          type="number" 
-                          placeholder="Ingresa el gasto total..."
-                          onChange={(e) => setPointsDelta(e.target.value)}
-                          className="w-full bg-black/60 text-white border border-white/5 rounded-xl py-3 px-4 text-lg font-bold focus:border-boston-gold transition-all outline-none"
-                        />
-                     </div>
-                  </div>
-                )}
-
-                <div>
-                  <label className="text-[10px] text-white/40 uppercase font-black tracking-widest mb-3 block">
-                    {pointMode === 'set' ? 'Nuevo saldo de puntos' : 'Puntos finales a procesar'}
-                  </label>
-                  <input 
-                    type="number" 
-                    value={pointsDelta}
-                    onChange={(e) => setPointsDelta(e.target.value)}
-                    placeholder={pointMode === 'set' ? selectedUser.points.toString() : "0"}
-                    className="w-full bg-black text-white border border-white/10 rounded-2xl py-4 px-6 text-2xl font-black focus:border-boston-gold transition-all outline-none shadow-lg shadow-black"
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[10px] text-white/40 uppercase font-black tracking-widest mb-3 block">Motivo (Opcional)</label>
-                  <input 
-                    type="text" 
-                    value={pointReason}
-                    onChange={(e) => setPointReason(e.target.value)}
-                    placeholder="Ej: Promo redes sociales"
-                    className="w-full bg-black text-white border border-white/10 rounded-2xl py-4 px-6 text-sm focus:border-boston-gold transition-all outline-none"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4 mt-8">
-                  <button 
-                    onClick={() => setSelectedUser(null)}
-                    className="py-4 rounded-2xl bg-white/5 text-white/50 font-bold uppercase tracking-widest text-xs hover:bg-white/10 transition-colors"
-                  >
-                    Cancelar
-                  </button>
-                  <button 
-                    onClick={handleAdjustPoints}
-                    disabled={isAdjusting || !pointsDelta || pointsDelta === "0" || pointsDelta === "-"}
-                    className="py-4 rounded-2xl bg-boston-gold text-black font-black uppercase tracking-widest text-xs hover:brightness-110 transition-all disabled:opacity-50"
-                  >
-                    {isAdjusting ? "Procesando..." : "Confirmar"}
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* History Modal */}
-      <AnimatePresence>
-        {historyUser && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 sm:p-4">
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setHistoryUser(null)}
-              className="absolute inset-0 bg-black/90 backdrop-blur-md"
-            />
-            <motion.div 
-              initial={{ scale: 0.95, opacity: 0, y: 30 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.95, opacity: 0, y: 30 }}
-              className="relative w-full max-w-2xl bg-[#0c0c0c] border border-white/10 rounded-[3rem] shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
-            >
-              <div className="p-10 pb-6">
-                <div className="flex justify-between items-start mb-6">
-                  <div>
-                    <h3 className="text-2xl font-black text-white uppercase tracking-tighter italic mb-1">Actividad del Socio</h3>
-                    <p className="text-white/40 text-[10px] font-black uppercase tracking-[0.2em]">Socio: <span className="text-boston-gold">{historyUser.firstName} {historyUser.lastName}</span> • {historyUser.dni}</p>
-                  </div>
-                  <button onClick={() => setHistoryUser(null)} className="p-2 bg-white/5 rounded-full hover:bg-white/10 transition-all">
-                    <X className="w-5 h-5 text-white/50" />
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4 mb-8">
-                  <div className="bg-white/[0.02] border border-white/5 p-5 rounded-3xl">
-                    <p className="text-[9px] text-white/20 font-black uppercase tracking-widest mb-1">Saldo Actual</p>
-                    <p className="text-2xl font-black text-boston-gold italic tracking-tighter">{historyUser.points} PTS</p>
-                  </div>
-                  <div className="bg-white/[0.02] border border-white/5 p-5 rounded-3xl">
-                    <p className="text-[9px] text-white/20 font-black uppercase tracking-widest mb-1">Categoría</p>
-                    <p className="text-2xl font-black text-white italic tracking-tighter uppercase">{historyUser.membershipLevel}</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex-1 overflow-y-auto px-10 pb-10 space-y-8 scrollbar-hide">
-                {loadingHistory ? (
-                   <div className="py-20 flex flex-col items-center justify-center gap-4">
-                      <div className="w-8 h-8 border-2 border-boston-gold border-t-transparent rounded-full animate-spin" />
-                      <p className="text-[10px] text-white/20 font-black uppercase tracking-[0.3em]">Consultando historial...</p>
-                   </div>
-                ) : (
-                  <>
-                    {/* Section: Canjes */}
-                    <div>
-                      <h4 className="text-[10px] font-black text-white/30 uppercase tracking-[0.3em] mb-4 flex items-center gap-2">
-                        <Ticket className="w-3 h-3 text-boston-red-glow" /> Canjes de Beneficios
-                      </h4>
-                      <div className="space-y-3">
-                        {historyData?.redemptions && historyData.redemptions.length > 0 ? (
-                          historyData.redemptions.map(r => (
-                            <div key={r.id} className="bg-white/[0.03] border border-white/5 p-4 rounded-2xl flex justify-between items-center group hover:bg-white/[0.05] transition-all">
-                              <div className="flex items-center gap-4">
-                                <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${r.status === 'COMPLETED' ? 'bg-green-500/10 text-green-500' : 'bg-white/5 text-white/20'}`}>
-                                  <CheckSquare className="w-5 h-5" />
-                                </div>
-                                <div>
-                                  <p className="text-white text-xs font-black uppercase italic tracking-tight">{r.reward?.name || r.event?.title || 'Canje Desconocido'}</p>
-                                  <p className="text-white/20 text-[9px] font-black uppercase tracking-widest mt-1">Estado: <span className={r.status === 'COMPLETED' ? 'text-green-500/50' : 'text-white/40'}>{r.status}</span></p>
-                                </div>
-                              </div>
-                              <p className="text-white/20 text-[9px] font-black uppercase">{new Date(r.createdAt).toLocaleDateString()}</p>
-                            </div>
-                          ))
-                        ) : (
-                          <p className="text-[9px] text-white/10 uppercase font-black tracking-widest text-center py-4">No hay canjes registrados</p>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Section: Historial de Puntos */}
-                    <div>
-                      <h4 className="text-[10px] font-black text-white/30 uppercase tracking-[0.3em] mb-4 flex items-center gap-2">
-                        <Clock className="w-3 h-3 text-boston-gold" /> Movimientos de Puntos
-                      </h4>
-                      <div className="space-y-3">
-                        {historyData?.history && historyData.history.length > 0 ? (
-                          historyData.history.map(h => (
-                            <div key={h.id} className="bg-white/[0.02] border border-white/5 p-4 rounded-2xl flex justify-between items-center group hover:bg-white/[0.04] transition-all">
-                              <div className="flex items-center gap-4">
-                                <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${h.pointsGained > 0 ? 'bg-green-500/10 text-green-500' : 'bg-boston-red/10 text-boston-red-glow'}`}>
-                                  <Star className="w-5 h-5" />
-                                </div>
-                                <div>
-                                  <p className="text-white text-xs font-black uppercase italic tracking-tight">{h.description}</p>
-                                  <p className="text-white/20 text-[9px] font-black uppercase tracking-widest mt-1">Origen: {h.source}</p>
-                                </div>
-                              </div>
-                              <div className="text-right">
-                                <p className={`text-xs font-black tracking-tighter ${h.pointsGained > 0 ? 'text-green-500' : 'text-boston-red-glow'}`}>
-                                  {h.pointsGained > 0 ? '+' : ''}{h.pointsGained} PTS
-                                </p>
-                                <p className="text-white/20 text-[8px] uppercase mt-1">{new Date(h.createdAt).toLocaleDateString()}</p>
-                              </div>
-                            </div>
-                          ))
-                        ) : (
-                          <p className="text-[9px] text-white/10 uppercase font-black tracking-widest text-center py-4">Sin movimientos de puntos</p>
-                        )}
-                      </div>
-                    </div>
-                  </>
-                )}
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-      
-      {/* Referrals Modal */}
-      <AnimatePresence>
-        {referralUser && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 sm:p-4">
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setReferralUser(null)}
-              className="absolute inset-0 bg-black/90 backdrop-blur-md"
-            />
-            <motion.div 
-              initial={{ scale: 0.95, opacity: 0, y: 30 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.95, opacity: 0, y: 30 }}
-              className="relative w-full max-w-xl bg-[#0c0c0c] border border-white/10 rounded-[3rem] shadow-2xl overflow-hidden flex flex-col max-h-[80vh]"
-            >
-              <div className="p-10 pb-6 border-b border-white/5">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <h3 className="text-2xl font-black text-white uppercase tracking-tighter italic mb-1">Socios Referidos</h3>
-                    <p className="text-white/40 text-[10px] font-black uppercase tracking-[0.2em]">Invitados por: <span className="text-boston-gold">{referralUser.firstName} {referralUser.lastName}</span></p>
-                  </div>
-                  <button onClick={() => setReferralUser(null)} className="p-2 bg-white/5 rounded-full hover:bg-white/10 transition-all">
-                    <X className="w-5 h-5 text-white/50" />
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex-1 overflow-y-auto p-10 space-y-4 scrollbar-hide">
-                {loadingReferrals ? (
-                  <div className="py-20 flex flex-col items-center justify-center gap-4">
-                    <div className="w-8 h-8 border-2 border-boston-gold border-t-transparent rounded-full animate-spin" />
-                    <p className="text-[10px] text-white/20 font-black uppercase tracking-[0.3em]">Cargando referidos...</p>
-                  </div>
-                ) : (
-                  <>
-                    {referralData.length > 0 ? (
-                      referralData.map((ref) => (
-                        <div key={ref.id} className="bg-white/[0.03] border border-white/5 p-5 rounded-2xl flex justify-between items-center group hover:bg-white/[0.05] transition-all">
-                          <div className="flex items-center gap-4">
-                            <div className="w-10 h-10 rounded-xl bg-boston-gold/10 flex items-center justify-center text-boston-gold font-black text-xs">
-                              {ref.firstName[0]}{ref.lastName[0]}
-                            </div>
-                            <div>
-                              <p className="text-white text-sm font-black uppercase italic tracking-tight">{ref.firstName} {ref.lastName}</p>
-                              <p className="text-white/30 text-[10px] font-bold mt-0.5">{ref.email}</p>
-                            </div>
-                          </div>
-                          <div className="text-right">
-                            <p className="text-white/20 text-[9px] font-black uppercase tracking-widest">Se unió el</p>
-                            <p className="text-white/40 text-[10px] font-bold">{new Date(ref.createdAt).toLocaleDateString()}</p>
-                          </div>
-                        </div>
-                      ))
-                    ) : (
-                      <p className="text-center text-white/20 uppercase font-black tracking-widest text-[10px] py-20">No hay referidos registrados para este usuario</p>
-                    )}
-                  </>
-                )}
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      <UserReferralsModal
+        referralUser={referralUser}
+        onClose={() => setReferralUser(null)}
+        loading={loadingReferrals}
+        data={referralData}
+      />
     </div>
   );
 }
