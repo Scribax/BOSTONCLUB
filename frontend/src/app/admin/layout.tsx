@@ -71,7 +71,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </div>
 
       {/* Desktop Sidebar / Mobile Bottom Nav */}
-      <nav className="fixed md:sticky bottom-0 md:top-0 w-full md:w-72 bg-[#0c0c0c] md:h-screen border-t md:border-t-0 md:border-r border-white/10 z-50 flex md:flex-col justify-start gap-1 md:gap-0 overflow-x-auto md:overflow-y-auto p-2 md:p-8 pb-6 md:pb-8 shadow-xl shadow-black">
+      <nav className="custom-scrollbar fixed md:sticky bottom-0 md:top-0 w-full md:w-72 bg-[#0c0c0c] md:h-screen border-t md:border-t-0 md:border-r border-white/10 z-50 flex md:flex-col justify-start gap-1 md:gap-1 overflow-x-auto md:overflow-y-auto p-2 md:p-6 pb-6 md:pb-8 shadow-xl shadow-black">
         <div className="hidden md:flex items-center gap-3 mb-10">
           <ShieldCheck className="w-8 h-8 text-boston-red-glow" />
            <span className="text-white font-black tracking-widest text-xl">ADMIN PANEL</span>
