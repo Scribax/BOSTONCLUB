@@ -456,7 +456,7 @@ export const getMe = async (req: AuthRequest, res: Response): Promise<void> => {
       where: { id: req.user.id },
       select: { 
         id: true, dni: true, firstName: true, lastName: true, 
-        email: true, whatsapp: true, points: true, membershipLevel: true, 
+        email: true, whatsapp: true, birthDate: true, points: true, membershipLevel: true, 
         role: true, isEmailVerified: true, avatarId: true,
         streak: true, lastStreakDate: true,
         referralCode: true, referredById: true
@@ -492,7 +492,7 @@ export const getMe = async (req: AuthRequest, res: Response): Promise<void> => {
           data: { referralCode: newCode },
           select: { 
             id: true, dni: true, firstName: true, lastName: true, 
-            email: true, whatsapp: true, points: true, membershipLevel: true, 
+            email: true, whatsapp: true, birthDate: true, points: true, membershipLevel: true, 
             role: true, isEmailVerified: true, avatarId: true,
             streak: true, lastStreakDate: true,
             referralCode: true, referredById: true
@@ -511,7 +511,7 @@ export const getMe = async (req: AuthRequest, res: Response): Promise<void> => {
           data: { membershipLevel: correctLevel },
           select: { 
             id: true, dni: true, firstName: true, lastName: true, 
-            email: true, whatsapp: true, points: true, membershipLevel: true, 
+            email: true, whatsapp: true, birthDate: true, points: true, membershipLevel: true, 
             role: true, isEmailVerified: true, avatarId: true,
             streak: true, lastStreakDate: true,
             referralCode: true, referredById: true
